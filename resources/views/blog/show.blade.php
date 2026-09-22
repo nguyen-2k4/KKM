@@ -38,19 +38,6 @@
                             <span class="date">Đăng ngày {{ date('d/m/Y', strtotime($post->published_at ?? now())) }}</span>
                         </div>
                     </div>
-
-                    <div class="blog-share-actions">
-                        <span class="share-label">Chia sẻ:</span>
-                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(request()->fullUrl()) }}" target="_blank" class="share-btn fb" title="Chia sẻ Facebook">
-                            <i class="fa-brands fa-facebook-f"></i>
-                        </a>
-                        <a href="https://pinterest.com/pin/create/button/?url={{ urlencode(request()->fullUrl()) }}" target="_blank" class="share-btn pin" title="Ghim Pinterest">
-                            <i class="fa-brands fa-pinterest-p"></i>
-                        </a>
-                        <button type="button" class="share-btn copy" id="copy-blog-link-btn" title="Sao chép liên kết" onclick="copyCurrentUrl()">
-                            <i class="fa-solid fa-link"></i>
-                        </button>
-                    </div>
                 </div>
             </div>
         </div>
@@ -65,7 +52,7 @@
                 {!! $post->content !!}
             </div>
 
-            <!-- Tags & Share Footer -->
+            <!-- Tags Footer -->
             <div class="blog-content-footer">
                 <div class="blog-tags-list">
                     <span class="tags-title"><i class="fa-solid fa-tags"></i> Từ khóa:</span>
@@ -73,13 +60,6 @@
                     <a href="{{ route('blog', ['q' => 'mỹ phẩm Hàn Quốc']) }}" class="tag-pill">#myphamhanquoc</a>
                     <a href="{{ route('blog', ['q' => 'phục hồi da']) }}" class="tag-pill">#phuchoida</a>
                     <a href="{{ route('blog', ['q' => 'kem dưỡng']) }}" class="tag-pill">#kemduong</a>
-                </div>
-
-                <div class="blog-share-bottom">
-                    <span>Thấy bài viết hữu ích? Chia sẻ ngay:</span>
-                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(request()->fullUrl()) }}" target="_blank" class="share-btn fb">
-                        <i class="fa-brands fa-facebook-f"></i>
-                    </a>
                 </div>
             </div>
 
@@ -193,20 +173,4 @@
         </aside>
     </div>
 </div>
-
-<script>
-function copyCurrentUrl() {
-    navigator.clipboard.writeText(window.location.href).then(function() {
-        alert('Đã sao chép liên kết bài viết vào bộ nhớ tạm!');
-    }).catch(function() {
-        const temp = document.createElement('input');
-        temp.value = window.location.href;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-        alert('Đã sao chép liên kết bài viết vào bộ nhớ tạm!');
-    });
-}
-</script>
 @endsection

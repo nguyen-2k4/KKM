@@ -1,0 +1,71 @@
+import mongoose from 'mongoose';
+
+const BlogPostSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'Tiêu đề bài viết là bắt buộc'],
+      trim: true,
+    },
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
+    },
+    excerpt: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    content: {
+      type: String,
+      required: [true, 'Nội dung bài viết là bắt buộc'],
+    },
+    thumbnail: {
+      type: String,
+      default: 'kkm_prod_1.jpg',
+    },
+    category: {
+      type: String,
+      default: 'Sản Phẩm Mới',
+      trim: true,
+    },
+    author: {
+      type: String,
+      default: 'KKM Beauty Specialist',
+      trim: true,
+    },
+    author_avatar: {
+      type: String,
+      default: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    },
+    read_time: {
+      type: String,
+      default: '5 phút đọc',
+    },
+    views: {
+      type: Number,
+      default: 0,
+    },
+    is_featured: {
+      type: Boolean,
+      default: false,
+    },
+    published_at: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
+);
+
+// Thêm chỉ mục tìm kiếm văn bản cho title & excerpt
+BlogPostSchema.index({ title: 'text', excerpt: 'text' });
+
+export default mongoose.models.BlogPost || mongoose.model('BlogPost', BlogPostSchema);

@@ -8,6 +8,7 @@ use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Services\AdminService;
+use App\Services\BlogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,6 +19,7 @@ class AdminController extends Controller
         private CustomerManagementInterface $userService,
         private OrderManagementInterface $orderService,
         private AdminService $adminService,
+        private BlogService $blogService,
     ) {}
 
     // #region Giao diện Quản trị & Điều hướng Admin
@@ -37,6 +39,9 @@ class AdminController extends Controller
         $orderStatus = trim((string) $request->query('order_status', ''));
         $dashboard = $this->adminService->TongQuan($customerSearch, $orderSearch, $orderStatus);
 
+        $blogPosts = $this->blogService->DanhSachBaiViet();
+        $dashboard['stats']['posts'] = $blogPosts->count();
+
         return view('shop.admin', [
             'authenticated' => true,
             'adminName' => $request->session()->get('admin_name'),
@@ -47,6 +52,8 @@ class AdminController extends Controller
             'orderStatus' => $orderStatus,
             'items' => $dashboard['items'],
             'stats' => $dashboard['stats'],
+            'blogPosts' => $blogPosts,
+            'categories' => $this->blogService->TatCaChuyenMuc(),
         ]);
     }
 
@@ -65,6 +72,9 @@ class AdminController extends Controller
             'customer_delete' => $this->XoaKhachHang($request),
             'status' => $this->CapNhatTrangThaiDonHang(app(UpdateOrderStatusRequest::class)),
             'delete' => $this->XoaDonHang($request),
+            'blog_create' => $this->ThemBaiViet($request),
+            'blog_update' => $this->SuaBaiViet($request),
+            'blog_delete' => $this->XoaBaiViet($request),
             default => back()->with('success', 'Đã cập nhật đơn hàng.'),
         };
     }
@@ -115,6 +125,55 @@ class AdminController extends Controller
     {
         $this->orderService->XoaDonHang($request->integer('order_id'));
         return back()->with('success', 'Đã cập nhật đơn hàng.');
+    }
+    // #endregion
+
+    // #region Quản lý Bài viết Blog (Admin - MongoDB via Next.js)
+    public function ThemBaiViet(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'nullable|string|max:100',
+            'author' => 'nullable|string|max:100',
+            'thumbnail' => 'nullable|string|max:255',
+            'read_time' => 'nullable|string|max:50',
+            'excerpt' => 'nullable|string',
+            'content' => 'required|string',
+            'is_featured' => 'nullable',
+        ]);
+
+        $validated['is_featured'] = $request->has('is_featured');
+        $this->blogService->ThemBaiViet($validated);
+
+        return back()->with('success', 'Đã thêm bài viết mới vào hệ thống Blog (MongoDB)!');
+    }
+
+    public function SuaBaiViet(Request $request): RedirectResponse
+    {
+        $id = $request->input('post_id');
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'nullable|string|max:100',
+            'author' => 'nullable|string|max:100',
+            'thumbnail' => 'nullable|string|max:255',
+            'read_time' => 'nullable|string|max:50',
+            'excerpt' => 'nullable|string',
+            'content' => 'required|string',
+            'is_featured' => 'nullable',
+        ]);
+
+        $validated['is_featured'] = $request->has('is_featured');
+        $this->blogService->SuaBaiViet($id, $validated);
+
+        return back()->with('success', 'Đã cập nhật bài viết thành công (MongoDB)!');
+    }
+
+    public function XoaBaiViet(Request $request): RedirectResponse
+    {
+        $id = $request->input('post_id');
+        $this->blogService->XoaBaiViet($id);
+
+        return back()->with('success', 'Đã xóa bài viết khỏi hệ thống Blog (MongoDB)!');
     }
     // #endregion
 }
