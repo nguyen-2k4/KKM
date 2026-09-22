@@ -18,7 +18,7 @@
     </div>
 
     <!-- Article Header -->
-    <header class="blog-article-header">
+    <section class="blog-article-header">
         <div class="container">
             <div class="header-inner">
                 <div class="blog-badge-group">
@@ -54,7 +54,7 @@
                 </div>
             </div>
         </div>
-    </header>
+    </section>
 
     <!-- Main Content Container with Two Columns -->
     <div class="container blog-detail-layout">

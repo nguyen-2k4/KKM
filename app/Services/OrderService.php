@@ -75,6 +75,13 @@ class OrderService implements OrderManagementInterface
         });
     }
 
+    /**
+     * XemLichSuDonHang
+     *
+     * @param ?int $userId
+     * @param string $search
+     * @return Collection
+     */
     public function XemLichSuDonHang(?int $userId, string $search = ''): Collection
     {
         $query = Order::query()->with(['items.product']);
