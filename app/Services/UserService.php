@@ -12,7 +12,7 @@ class UserService implements CustomerManagementInterface
     {
         $user = User::where('email', $emailOrPhone)->orWhere('phone', $emailOrPhone)->first();
 
-        return $user && Hash::check($password, $user->password) ? $user : null;
+        return $user && $this->KiemTraMatKhau($user, $password) ? $user : null;
     }
 
     public function DangKy(array $data): User
@@ -39,7 +39,30 @@ class UserService implements CustomerManagementInterface
     {
         $user = User::where('email', $email)->where('role', 'admin')->first();
 
-        return $user && Hash::check($password, $user->password) ? $user : null;
+        return $user && $this->KiemTraMatKhau($user, $password) ? $user : null;
+    }
+
+    private function KiemTraMatKhau(User $user, string $password): bool
+    {
+        if (empty($user->password)) {
+            return false;
+        }
+
+        try {
+            if (Hash::check($password, $user->password)) {
+                return true;
+            }
+        } catch (\RuntimeException $e) {
+            // Không phải thuật toán Bcrypt hợp lệ (dữ liệu legacy / chuỗi lạ)
+        }
+
+        // Tự động tương thích nếu mật khẩu cũ là plain-text hoặc MD5 và nâng cấp lên Bcrypt
+        if ($user->password === $password || $user->password === md5($password)) {
+            $user->update(['password' => Hash::make($password)]);
+            return true;
+        }
+
+        return false;
     }
 
     public function ThemKhachHang(array $data): User

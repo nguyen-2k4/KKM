@@ -51,6 +51,8 @@
                 </div>
                 <div class="nav-item"><a class="nav-link {{ request()->routeIs('about') ? 'active' : '' }}"
                         href="{{ route('about') }}">VỀ CHÚNG TÔI</a></div>
+                <div class="nav-item"><a class="nav-link {{ request()->routeIs('blog*') ? 'active' : '' }}"
+                        href="{{ route('blog') }}">BÀI VIẾT</a></div>
             </nav>
 
             <div class="header-actions">

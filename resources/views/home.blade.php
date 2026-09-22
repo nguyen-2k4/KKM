@@ -26,7 +26,7 @@
     <div class="container">
         <div class="mau3-trust-grid">
             <div class="mau3-trust-item">
-                <div class="mau3-trust-icon"><i class="fa-solid fa-shield-check"></i></div>
+                <div class="mau3-trust-icon"><i class="fa-solid fa-thumbs-up"></i></div>
                 <div class="mau3-trust-text">
                     <strong>100% AUTHENTIC</strong>
                     <span>Chính hãng 100%</span>

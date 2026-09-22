@@ -507,7 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
             submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý đơn hàng...';
 
             try {
-                const res = await fetch('{{ route("legacy.api", ["action" => "checkout"]) }}', {
+                const res = await fetch('{{ route("api", ["action" => "checkout"]) }}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -585,7 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 loaderText.textContent = 'Đang kiểm tra giao dịch tức thời...';
             }
             try {
-                const res = await fetch(`{{ route("legacy.api") }}?action=check_payment&order_id=${orderId}`);
+                const res = await fetch(`{{ route("api") }}?action=check_payment&order_id=${orderId}`);
                 const data = await res.json();
                 
                 if (data.status === 'success' && data.paid === true) {

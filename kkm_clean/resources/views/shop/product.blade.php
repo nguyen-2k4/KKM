@@ -1,5 +1,0 @@
-@extends('layouts.app')
-@section('content')
-<section class="section-padding"><div class="container"><a href="{{ route('products') }}">← Cửa hàng</a><div class="detail-layout" style="margin-top:30px"><div class="product-gallery"><div class="main-image-wrapper"><img src="{{ asset('images/'.$product->image) }}" alt="{{ $product->name }}"></div></div><div class="detail-info"><span class="detail-brand">{{ $product->brand }}</span><h1 class="detail-name">{{ $product->name }}</h1><div class="detail-price-wrapper"><span class="detail-price">{{ number_format($product->price, 0, ',', '.') }}đ</span>@if($product->old_price)<span class="detail-old-price">{{ number_format($product->old_price, 0, ',', '.') }}đ</span>@endif</div><p>{{ $product->description }}</p><button class="btn-primary add-to-cart-btn" data-id="{{ $product->id }}" data-name="{{ $product->name }}" data-price="{{ $product->price }}" data-image="{{ $product->image }}">Thêm vào giỏ hàng</button><h3 style="margin-top:30px">Thành phần</h3><p>{{ $product->ingredients }}</p><h3>Cách sử dụng</h3><p>{{ $product->usage_info }}</p></div></div></div></section>
-@endsection
-

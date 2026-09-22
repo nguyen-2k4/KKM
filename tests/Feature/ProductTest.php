@@ -80,7 +80,7 @@ class ProductTest extends TestCase
     {
         $this->createSampleProducts();
 
-        $response = $this->get('/products.php');
+        $response = $this->get('/products');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.products');
@@ -98,7 +98,7 @@ class ProductTest extends TestCase
     {
         $this->createSampleProducts();
 
-        $response = $this->get('/products.php?category=skin-care');
+        $response = $this->get('/products?category=skin-care');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.products');
@@ -126,7 +126,7 @@ class ProductTest extends TestCase
     {
         $this->createSampleProducts();
 
-        $response = $this->get('/products.php?brand=Wecure');
+        $response = $this->get('/products?brand=Wecure');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.products');
@@ -158,7 +158,7 @@ class ProductTest extends TestCase
     {
         $this->createSampleProducts();
 
-        $response = $this->get('/products.php?q=cream');
+        $response = $this->get('/products?q=cream');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.products');
@@ -190,7 +190,7 @@ class ProductTest extends TestCase
             ->where('name', 'Hydrating Cream Wecure')
             ->first();
 
-        $response = $this->get('/product.php?id=' . $product->id);
+        $response = $this->get('/product?id=' . $product->id);
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.product');
@@ -205,7 +205,7 @@ class ProductTest extends TestCase
      */
     public function test_chi_tiet_san_pham_khong_ton_tai(): void
     {
-        $response = $this->get('/product.php?id=99999');
+        $response = $this->get('/product?id=99999');
 
         $response->assertStatus(404);
     }
@@ -225,7 +225,7 @@ class ProductTest extends TestCase
         $this->assertCount(3, $response->json('data'));
 
         // Legacy action check
-        $responseLegacy = $this->get('/api.php?action=products');
+        $responseLegacy = $this->get('/api?action=products');
         $responseLegacy->assertStatus(200);
         $responseLegacy->assertJson([
             'status' => 'success',
@@ -250,7 +250,7 @@ class ProductTest extends TestCase
         ]);
 
         // Legacy action check
-        $responseLegacy = $this->get('/api.php?action=product&id=' . $product->id);
+        $responseLegacy = $this->get('/api?action=product&id=' . $product->id);
         $responseLegacy->assertStatus(200);
         $responseLegacy->assertJson([
             'status' => 'success',
@@ -270,7 +270,7 @@ class ProductTest extends TestCase
         ]);
 
         // Legacy action check
-        $responseLegacy = $this->get('/api.php?action=product&id=99999');
+        $responseLegacy = $this->get('/api?action=product&id=99999');
         $responseLegacy->assertStatus(404);
         $responseLegacy->assertJson([
             'status' => 'error',

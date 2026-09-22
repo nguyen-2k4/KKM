@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Contracts\CustomerManagementInterface;
+use App\Http\Responses\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\View\View;
+
+class AuthController extends Controller
+{
+    public function __construct(
+        private CustomerManagementInterface $userService,
+    ) {}
+
+    // #region Giao diện Xác thực Web
+    public function DangNhap(): View
+    {
+        return view('shop.login');
+    }
+
+    public function DangKy(): View
+    {
+        return view('shop.register');
+    }
+
+    public function DangXuat(Request $request): RedirectResponse
+    {
+        $request->session()->flush();
+        return redirect()->route('home');
+    }
+    // #endregion
+
+    // #region API Xác thực Khách hàng
+    public function ApiDangNhap(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'email_or_phone' => 'required',
+            'password' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return ApiResponse::error('Tài khoản hoặc mật khẩu không chính xác');
+        }
+
+        $emailOrPhone = trim($request->input('email_or_phone', ''));
+        $user = $this->userService->DangNhap($emailOrPhone, $request->input('password', ''));
+
+        if (!$user) {
+            return ApiResponse::error('Tài khoản hoặc mật khẩu không chính xác');
+        }
+
+        session([
+            'user_id' => $user->id,
+            'user_name' => $user->fullname,
+            'user_email' => $user->email,
+            'user_phone' => $user->phone,
+            'user_address' => $user->address,
+            'user_role' => $user->role,
+        ]);
+
+        return ApiResponse::success('Đăng nhập thành công!', extra: ['role' => $user->role]);
+    }
+
+    public function ApiDangKy(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'fullname' => 'required',
+            'phone' => 'required',
+            'email' => 'required',
+            'password' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return ApiResponse::error('Vui lòng điền đầy đủ thông tin');
+        }
+
+        $email = trim($request->input('email', ''));
+        $password = (string) $request->input('password', '');
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6) {
+            return ApiResponse::error('Email hoặc mật khẩu không hợp lệ');
+        }
+
+        $fullname = trim($request->input('fullname', ''));
+        $phone = trim($request->input('phone', ''));
+        $address = trim($request->input('address', ''));
+
+        if ($this->userService->DaTonTaiEmailHoacDienThoai($email, $phone)) {
+            return ApiResponse::error('Email hoặc số điện thoại đã được đăng ký');
+        }
+
+        $user = $this->userService->DangKy(compact('fullname', 'phone', 'email', 'address', 'password'));
+
+        session([
+            'user_id' => $user->id,
+            'user_name' => $fullname,
+            'user_email' => $email,
+            'user_phone' => $phone,
+            'user_address' => $address,
+            'user_role' => 'customer',
+        ]);
+
+        return ApiResponse::success('Đăng ký tài khoản thành công!', extra: ['role' => 'customer']);
+    }
+
+    public function ApiDangXuat(): JsonResponse
+    {
+        session()->flush();
+        return ApiResponse::success();
+    }
+    // #endregion
+}

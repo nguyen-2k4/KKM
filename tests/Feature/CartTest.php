@@ -17,7 +17,7 @@ class CartTest extends TestCase
      */
     public function test_trang_gio_hang_tai_thanh_cong(): void
     {
-        $response = $this->get('/cart.php');
+        $response = $this->get('/cart');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.cart');
@@ -31,7 +31,7 @@ class CartTest extends TestCase
      */
     public function test_gio_hang_co_the_truy_cap(): void
     {
-        $response = $this->get('/cart.php');
+        $response = $this->get('/cart');
 
         $response->assertStatus(200);
     }
@@ -41,7 +41,7 @@ class CartTest extends TestCase
      */
     public function test_gio_hang_trong(): void
     {
-        $response = $this->get('/cart.php');
+        $response = $this->get('/cart');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.cart');
@@ -52,7 +52,7 @@ class CartTest extends TestCase
      */
     public function test_trang_gioi_thieu_tai_thanh_cong(): void
     {
-        $response = $this->get('/about.php');
+        $response = $this->get('/about');
         $response->assertStatus(200);
         $response->assertViewIs('shop.about');
     }
@@ -62,7 +62,7 @@ class CartTest extends TestCase
      */
     public function test_trang_thanh_toan_tai_thanh_cong(): void
     {
-        $response = $this->get('/checkout.php');
+        $response = $this->get('/checkout');
         $response->assertStatus(200);
         $response->assertViewIs('shop.checkout');
     }

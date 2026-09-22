@@ -107,9 +107,13 @@ document.getElementById('register-form').addEventListener('submit', async e => {
     submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo tài khoản...';
 
     try {
-        const r = await fetch('{{ route('legacy.api', ['action' => 'register']) }}', {
+        const r = await fetch('{{ route('api', ['action' => 'register']) }}', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
             body: JSON.stringify({
                 fullname: document.getElementById('reg-fullname').value,
                 phone: document.getElementById('reg-phone').value,

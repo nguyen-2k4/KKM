@@ -67,9 +67,13 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang đăng nhập...';
 
     try {
-        const r = await fetch('{{ route('legacy.api', ['action' => 'login']) }}', {
+        const r = await fetch('{{ route('api', ['action' => 'login']) }}', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
             body: JSON.stringify({
                 email_or_phone: document.getElementById('login-identifier').value,
                 password: document.getElementById('login-password').value
