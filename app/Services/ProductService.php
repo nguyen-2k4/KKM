@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class ProductService implements ProductManagementInterface
 {
+    // #region Truy vấn & Danh sách Sản phẩm
     public function DanhSachSanPham(array $filters = [], bool $paginate = false): LengthAwarePaginator|Collection
     {
         $query = Product::query();
@@ -48,7 +49,9 @@ class ProductService implements ProductManagementInterface
     {
         return Product::find($productId);
     }
+    // #endregion
 
+    // #region Sản phẩm Trang chủ & Gợi ý
     public function SanPhamTrangChu(): array
     {
         return [
@@ -64,4 +67,5 @@ class ProductService implements ProductManagementInterface
             ->where(fn ($query) => $query->where('category', $product->category)->orWhere('brand', $product->brand))
             ->limit($limit)->get();
     }
+    // #endregion
 }

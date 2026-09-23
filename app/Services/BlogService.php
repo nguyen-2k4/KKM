@@ -13,6 +13,7 @@ use Throwable;
 
 class BlogService
 {
+    // #region Dữ liệu Blog Tĩnh & Dự phòng Kết nối
     /**
      * Dữ liệu 5 bài blog mẫu dự phòng với hình ảnh thực tế phong phú
      */
@@ -459,7 +460,9 @@ class BlogService
 
         return self::$dbAvailable;
     }
+    // #endregion
 
+    // #region Cấu hình API & Quản lý Bộ nhớ Cache
     /**
      * Request memory cache để tránh gọi HTTP nhiều lần trong 1 vòng đời request
      */
@@ -481,9 +484,12 @@ class BlogService
         self::$requestMemoryCache = [];
         try {
             Cache::flush();
-        } catch (Throwable $e) {}
+        } catch (Throwable $e) {
+        }
     }
+    // #endregion
 
+    // #region Truy vấn & Tìm kiếm Bài viết
     /**
      * Lấy danh sách bài viết với Cache 60s & Timeout 1s
      */
@@ -514,7 +520,8 @@ class BlogService
             })->all();
             try {
                 Cache::put($cacheKey, $arrayData, 60);
-            } catch (Throwable $e) {}
+            } catch (Throwable $e) {
+            }
             $result = $collection;
         } else {
             $items = is_array($cachedData) ? $cachedData : $cachedData->all();
@@ -573,7 +580,7 @@ class BlogService
                 if ($search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('title', 'like', "%{$search}%")
-                          ->orWhere('excerpt', 'like', "%{$search}%");
+                            ->orWhere('excerpt', 'like', "%{$search}%");
                     });
                 }
 
@@ -611,7 +618,7 @@ class BlogService
      */
     public function ChiTietBaiViet(string|int $identifier): ?object
     {
-        $cacheKey = 'kkm_blog_detail_' . md5((string)$identifier);
+        $cacheKey = 'kkm_blog_detail_' . md5((string) $identifier);
         if (isset(self::$requestMemoryCache[$cacheKey])) {
             return self::$requestMemoryCache[$cacheKey];
         }
@@ -632,7 +639,8 @@ class BlogService
             if ($item) {
                 try {
                     Cache::put($cacheKey, (array) $item, 60);
-                } catch (Throwable $e) {}
+                } catch (Throwable $e) {
+                }
             }
             $result = $item;
         } else {
@@ -651,7 +659,7 @@ class BlogService
         // 1. Thử gọi Next.js Node.js API (timeout 1s)
         try {
             $response = Http::timeout(1)
-                ->get($this->getApiBaseUrl() . '/posts/' . urlencode((string)$identifier));
+                ->get($this->getApiBaseUrl() . '/posts/' . urlencode((string) $identifier));
 
             if ($response->successful()) {
                 $item = $response->json('data');
@@ -671,7 +679,7 @@ class BlogService
         try {
             if (self::hasDatabase()) {
                 $post = BlogPost::where('slug', $identifier)
-                    ->orWhere('id', is_numeric($identifier) ? (int)$identifier : 0)
+                    ->orWhere('id', is_numeric($identifier) ? (int) $identifier : 0)
                     ->first();
 
                 if ($post) {
@@ -686,12 +694,14 @@ class BlogService
         // 3. Fallback Static Data
         $staticPosts = collect(self::getStaticBlogPosts());
         $found = $staticPosts->first(function ($item) use ($identifier) {
-            return $item['slug'] === $identifier || (string)$item['id'] === (string)$identifier;
+            return $item['slug'] === $identifier || (string) $item['id'] === (string) $identifier;
         });
 
         return $found ? (object) $found : null;
     }
+    // #endregion
 
+    // #region Quản trị Bài viết (CRUD MongoDB API)
     /**
      * Thêm bài viết mới vào MongoDB qua Next.js API
      */
@@ -722,7 +732,8 @@ class BlogService
                             'is_featured' => !empty($data['is_featured']),
                         ]);
                     }
-                } catch (Throwable $ignore) {}
+                } catch (Throwable $ignore) {
+                }
 
                 $obj = (object) $created;
                 if (!isset($obj->id) && isset($obj->_id)) {
@@ -739,7 +750,8 @@ class BlogService
             if (self::hasDatabase()) {
                 return BlogPost::create($data);
             }
-        } catch (Throwable $e) {}
+        } catch (Throwable $e) {
+        }
 
         return null;
     }
@@ -752,7 +764,7 @@ class BlogService
         $this->XoaCacheBlog();
         // 1. Gửi qua Next.js Node.js API
         try {
-            $response = Http::timeout(3)->put($this->getApiBaseUrl() . '/posts/' . urlencode((string)$id), $data);
+            $response = Http::timeout(3)->put($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id), $data);
             if ($response->successful()) {
                 return true;
             }
@@ -763,14 +775,15 @@ class BlogService
         // 2. Cập nhật MySQL
         try {
             if (self::hasDatabase()) {
-                $post = BlogPost::where('id', is_numeric($id) ? (int)$id : 0)
-                    ->orWhere('slug', (string)$id)
+                $post = BlogPost::where('id', is_numeric($id) ? (int) $id : 0)
+                    ->orWhere('slug', (string) $id)
                     ->first();
                 if ($post) {
                     return $post->update($data);
                 }
             }
-        } catch (Throwable $e) {}
+        } catch (Throwable $e) {
+        }
 
         return false;
     }
@@ -783,16 +796,17 @@ class BlogService
         $this->XoaCacheBlog();
         // 1. Gửi lệnh xóa qua Next.js Node.js API
         try {
-            $response = Http::timeout(3)->delete($this->getApiBaseUrl() . '/posts/' . urlencode((string)$id));
+            $response = Http::timeout(3)->delete($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id));
             if ($response->successful()) {
                 // Xóa cả trong MySQL nếu có
                 try {
                     if (self::hasDatabase()) {
-                        BlogPost::where('id', is_numeric($id) ? (int)$id : 0)
-                            ->orWhere('slug', (string)$id)
+                        BlogPost::where('id', is_numeric($id) ? (int) $id : 0)
+                            ->orWhere('slug', (string) $id)
                             ->delete();
                     }
-                } catch (Throwable $ignore) {}
+                } catch (Throwable $ignore) {
+                }
                 return true;
             }
         } catch (Throwable $e) {
@@ -802,16 +816,19 @@ class BlogService
         // 2. Xóa trong MySQL
         try {
             if (self::hasDatabase()) {
-                $deleted = BlogPost::where('id', is_numeric($id) ? (int)$id : 0)
-                    ->orWhere('slug', (string)$id)
+                $deleted = BlogPost::where('id', is_numeric($id) ? (int) $id : 0)
+                    ->orWhere('slug', (string) $id)
                     ->delete();
                 return (bool) $deleted;
             }
-        } catch (Throwable $e) {}
+        } catch (Throwable $e) {
+        }
 
         return false;
     }
+    // #endregion
 
+    // #region Gợi ý Bài viết, Sản phẩm & Chuyên mục
     /**
      * Gợi ý các bài blog khác cho sidebar bên phải
      */
@@ -821,7 +838,7 @@ class BlogService
             if (self::hasDatabase()) {
                 $query = BlogPost::query();
                 if ($currentId) {
-                    $query->where('id', '!=', $currentId)->where('slug', '!=', (string)$currentId);
+                    $query->where('id', '!=', $currentId)->where('slug', '!=', (string) $currentId);
                 }
                 $posts = $query->orderByDesc('views')->limit($limit)->get();
                 if ($posts->isNotEmpty()) {
@@ -834,7 +851,7 @@ class BlogService
 
         $staticPosts = collect(self::getStaticBlogPosts());
         return $staticPosts->reject(function ($item) use ($currentId) {
-            return (string)$item['id'] === (string)$currentId || $item['slug'] === (string)$currentId;
+            return (string) $item['id'] === (string) $currentId || $item['slug'] === (string) $currentId;
         })->take($limit)->map(fn($item) => (object) $item)->values();
     }
 
@@ -856,7 +873,7 @@ class BlogService
 
         // Mock sản phẩm fallback nếu DB chưa có
         return collect([
-            (object)[
+            (object) [
                 'id' => 1,
                 'name' => 'Wecure Moisture Cream 50ml',
                 'price' => 450000,
@@ -864,7 +881,7 @@ class BlogService
                 'image' => 'kkm_prod_1.jpg',
                 'rating' => 4.9,
             ],
-            (object)[
+            (object) [
                 'id' => 2,
                 'name' => 'Pink Rosa Serum Phục Hồi 30ml',
                 'price' => 620000,
@@ -872,7 +889,7 @@ class BlogService
                 'image' => 'kkm_prod_2.jpg',
                 'rating' => 4.8,
             ],
-            (object)[
+            (object) [
                 'id' => 30,
                 'name' => 'Kem Mắt Rubato Peptide 25ml',
                 'price' => 780000,
@@ -896,4 +913,5 @@ class BlogService
             ['slug' => 'Đánh Giá Sản Phẩm', 'name' => 'Review Chuyên Sâu', 'icon' => 'fa-star'],
         ];
     }
+    // #endregion
 }

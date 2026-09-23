@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 
 class AdminService
 {
+    // #region Thống kê & Tổng quan Quản trị
     /**
      * Tổng quan báo cáo & danh sách quản trị
      *
@@ -72,4 +73,5 @@ class AdminService
             ],
         ];
     }
+    // #endregion
 }

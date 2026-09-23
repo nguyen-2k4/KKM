@@ -12,6 +12,7 @@ class BlogController extends Controller
         private BlogService $blogService
     ) {}
 
+    // #region Giao diện Blog Web
     /**
      * Trang danh sách bài viết Blog
      */
@@ -59,4 +60,5 @@ class BlogController extends Controller
             'categories' => $categories,
         ]);
     }
+    // #endregion
 }

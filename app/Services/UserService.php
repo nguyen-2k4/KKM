@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 
 class UserService implements CustomerManagementInterface
 {
+    // #region Xác thực & Quản lý Tài khoản Khách hàng
     public function DangNhap(string $emailOrPhone, string $password): ?User
     {
         $user = User::where('email', $emailOrPhone)->orWhere('phone', $emailOrPhone)->first();
@@ -64,7 +65,9 @@ class UserService implements CustomerManagementInterface
 
         return false;
     }
+    // #endregion
 
+    // #region Quản trị Khách hàng (Admin CRUD)
     public function ThemKhachHang(array $data): User
     {
         return User::forceCreate([
@@ -103,4 +106,5 @@ class UserService implements CustomerManagementInterface
     {
         return User::where('id', $customerId)->where('role', '!=', 'admin')->delete() > 0;
     }
+    // #endregion
 }

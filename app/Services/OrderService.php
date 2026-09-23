@@ -18,6 +18,7 @@ class OrderService implements OrderManagementInterface
         $this->paymentResolver = $paymentResolver ?? new PaymentGatewayResolver();
     }
 
+    // #region Xử lý Đặt hàng & Mua hàng
     public function DatHang(array $data, ?int $userId): array
     {
         $idempotencyKey = $data['idempotency_key'] ?? null;
@@ -74,7 +75,9 @@ class OrderService implements OrderManagementInterface
             return $orderInfo;
         });
     }
+    // #endregion
 
+    // #region Quản lý & Lịch sử Đơn hàng
     /**
      * XemLichSuDonHang
      *
@@ -118,7 +121,9 @@ class OrderService implements OrderManagementInterface
     {
         return Order::where('id', $orderId)->delete();
     }
+    // #endregion
 
+    // #region Helper Đơn hàng
     private function ThongTinDatHang(Order $order): array
     {
         return [
@@ -131,5 +136,6 @@ class OrderService implements OrderManagementInterface
             'payment_method' => $order->payment_method,
         ];
     }
+    // #endregion
 }
 
