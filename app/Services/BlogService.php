@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\BlogPost;
 use App\Models\Product;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -433,36 +433,7 @@ class BlogService
         ];
     }
 
-    private static ?bool $dbAvailable = null;
-
-    /**
-     * Kiểm tra nhanh kết nối database để tránh chờ TCP timeout khi MySQL chưa bật
-     */
-    private static function hasDatabase(): bool
-    {
-        if (self::$dbAvailable !== null) {
-            return self::$dbAvailable;
-        }
-
-        try {
-            $host = config('database.connections.mysql.host', '127.0.0.1');
-            $port = (int) config('database.connections.mysql.port', 3306);
-            $conn = @fsockopen($host, $port, $errno, $errstr, 0.2);
-            if (!$conn) {
-                self::$dbAvailable = false;
-                return false;
-            }
-            fclose($conn);
-            self::$dbAvailable = Schema::hasTable('blog_posts');
-        } catch (Throwable $e) {
-            self::$dbAvailable = false;
-        }
-
-        return self::$dbAvailable;
-    }
-    // #endregion
-
-    // #region Cấu hình API & Quản lý Bộ nhớ Cache
+    // #region Cấu hình API, Hình Ảnh MongoDB & Quản lý Bộ nhớ Cache
     /**
      * Request memory cache để tránh gọi HTTP nhiều lần trong 1 vòng đời request
      */
@@ -487,11 +458,105 @@ class BlogService
         } catch (Throwable $e) {
         }
     }
+
+    /**
+     * Chuẩn hóa và phân giải URL hình ảnh để luôn tải từ MongoDB qua Node.js API
+     */
+    public static function getImageUrl(?string $thumbnail): string
+    {
+        $apiBase = rtrim(config('services.blog_api.url', 'http://127.0.0.1:3000/api'), '/api');
+
+        if (empty($thumbnail)) {
+            return $apiBase . '/api/images/kkm_prod_1.jpg';
+        }
+
+        // Nếu là URL hoàn chỉnh hoặc Base64 data URI
+        if (str_starts_with($thumbnail, 'http://') || str_starts_with($thumbnail, 'https://') || str_starts_with($thumbnail, 'data:')) {
+            return $thumbnail;
+        }
+
+        // Nếu là đường dẫn API của MongoDB image (/api/images/...)
+        if (str_starts_with($thumbnail, '/api/')) {
+            return $apiBase . $thumbnail;
+        }
+
+        // Mọi ảnh khác lấy tên file và phục vụ trực tiếp từ MongoDB Node.js API
+        $filename = basename($thumbnail);
+        return $apiBase . '/api/images/' . $filename;
+    }
+
+    /**
+     * Chuyển đổi toàn bộ thẻ ảnh bên trong nội dung HTML của blog sang tải từ MongoDB Node.js API
+     */
+    public static function formatBlogContent(string $content): string
+    {
+        $apiBase = rtrim(config('services.blog_api.url', 'http://127.0.0.1:3000/api'), '/api');
+
+        return preg_replace(
+            '/src=["\'](?:\/images\/|images\/)([a-zA-Z0-9_\-\.]+)["\']/',
+            'src="' . $apiBase . '/api/images/$1"',
+            $content
+        );
+    }
+
+    /**
+     * Tải file ảnh lên Node.js API để lưu trữ trực tiếp trong MongoDB (Collection BlogImage)
+     */
+    public function uploadHinhAnh(mixed $file): ?string
+    {
+        if (!$file) {
+            return null;
+        }
+
+        try {
+            $apiUrl = $this->getApiBaseUrl() . '/upload';
+
+            if ($file instanceof UploadedFile) {
+                $response = Http::timeout(6)
+                    ->attach(
+                        'file',
+                        file_get_contents($file->getRealPath()),
+                        $file->getClientOriginalName(),
+                        ['Content-Type' => $file->getClientMimeType() ?: 'image/jpeg']
+                    )
+                    ->post($apiUrl);
+            } elseif (is_string($file) && (str_starts_with($file, 'data:image') || file_exists($file))) {
+                if (file_exists($file)) {
+                    $mime = mime_content_type($file) ?: 'image/jpeg';
+                    $data = base64_encode(file_get_contents($file));
+                    $filename = basename($file);
+                } else {
+                    $mime = 'image/jpeg';
+                    $data = $file;
+                    $filename = 'image_' . time() . '.jpg';
+                }
+
+                $response = Http::timeout(6)->post($apiUrl, [
+                    'filename' => $filename,
+                    'contentType' => $mime,
+                    'data' => $data,
+                ]);
+            } else {
+                return null;
+            }
+
+            if ($response->successful()) {
+                $url = $response->json('url');
+                if ($url) {
+                    return $url;
+                }
+            }
+        } catch (Throwable $e) {
+            // Node.js API upload offline
+        }
+
+        return null;
+    }
     // #endregion
 
-    // #region Truy vấn & Tìm kiếm Bài viết
+    // #region Truy vấn & Tìm kiếm Bài viết qua Node.js API (MongoDB)
     /**
-     * Lấy danh sách bài viết với Cache 60s & Timeout 1s
+     * Lấy danh sách bài viết từ MongoDB với Cache 60s
      */
     public function DanhSachBaiViet(?string $category = null, ?string $search = null): Collection
     {
@@ -503,7 +568,6 @@ class BlogService
         $cachedData = null;
         try {
             $cachedData = Cache::get($cacheKey);
-            // Nếu cache cũ bị lỗi __PHP_Incomplete_Class hoặc không đúng định dạng thì xóa bỏ
             if ($cachedData instanceof \__PHP_Incomplete_Class || (!is_array($cachedData) && !($cachedData instanceof Collection))) {
                 $cachedData = null;
                 Cache::forget($cacheKey);
@@ -514,7 +578,6 @@ class BlogService
 
         if ($cachedData === null) {
             $collection = $this->fetchDanhSachBaiViet($category, $search);
-            // Lưu dưới dạng mảng thuần để an toàn 100% với cơ chế cache Laravel/PHP
             $arrayData = $collection->map(function ($item) {
                 return (array) $item;
             })->all();
@@ -535,11 +598,11 @@ class BlogService
     }
 
     /**
-     * Fetch thực tế từ Next.js API hoặc MySQL / Static Fallback
+     * Fetch thực tế từ Next.js Node.js API kết nối MongoDB (Không dùng MySQL nội bộ)
      */
     private function fetchDanhSachBaiViet(?string $category = null, ?string $search = null): Collection
     {
-        // 1. Thử gọi Next.js Node.js API kết nối MongoDB (timeout siêu nhanh 1s)
+        // 1. Gọi Next.js Node.js API kết nối MongoDB
         try {
             $queryParams = [];
             if ($category && $category !== 'all') {
@@ -549,7 +612,7 @@ class BlogService
                 $queryParams['q'] = $search;
             }
 
-            $response = Http::timeout(1)
+            $response = Http::timeout(2)
                 ->get($this->getApiBaseUrl() . '/posts', $queryParams);
 
             if ($response->successful()) {
@@ -565,35 +628,10 @@ class BlogService
                 }
             }
         } catch (Throwable $e) {
-            // Next.js API offline -> tiếp tục fallback
+            // Next.js API offline -> tiếp tục fallback dữ liệu tĩnh
         }
 
-        // 2. Fallback sang MySQL nếu có
-        try {
-            if (self::hasDatabase()) {
-                $query = BlogPost::query();
-
-                if ($category && $category !== 'all') {
-                    $query->where('category', $category);
-                }
-
-                if ($search) {
-                    $query->where(function ($q) use ($search) {
-                        $q->where('title', 'like', "%{$search}%")
-                            ->orWhere('excerpt', 'like', "%{$search}%");
-                    });
-                }
-
-                $posts = $query->orderByDesc('published_at')->get();
-                if ($posts->isNotEmpty()) {
-                    return $posts;
-                }
-            }
-        } catch (Throwable $e) {
-            // DB error fallback
-        }
-
-        // 3. Fallback sang Static data KKM
+        // 2. Fallback sang Static data KKM khi Node.js API chưa bật (hoàn toàn không dùng MySQL)
         $posts = collect(self::getStaticBlogPosts())->map(function ($item) {
             return (object) $item;
         });
@@ -644,7 +682,11 @@ class BlogService
             }
             $result = $item;
         } else {
-            $result = (object) $cachedData;
+            $result = is_object($cachedData) ? $cachedData : (object) $cachedData;
+        }
+
+        if ($result && isset($result->content)) {
+            $result->content = self::formatBlogContent($result->content);
         }
 
         self::$requestMemoryCache[$cacheKey] = $result;
@@ -652,13 +694,13 @@ class BlogService
     }
 
     /**
-     * Fetch chi tiết từ Next.js API hoặc MySQL / Static Fallback
+     * Fetch chi tiết từ Next.js Node.js API (MongoDB)
      */
     private function fetchChiTietBaiViet(string|int $identifier): ?object
     {
-        // 1. Thử gọi Next.js Node.js API (timeout 1s)
+        // 1. Gọi Next.js Node.js API
         try {
-            $response = Http::timeout(1)
+            $response = Http::timeout(2)
                 ->get($this->getApiBaseUrl() . '/posts/' . urlencode((string) $identifier));
 
             if ($response->successful()) {
@@ -672,26 +714,10 @@ class BlogService
                 }
             }
         } catch (Throwable $e) {
-            // Next.js API offline -> Fallback
+            // Next.js API offline -> Fallback dữ liệu tĩnh
         }
 
-        // 2. Fallback sang MySQL
-        try {
-            if (self::hasDatabase()) {
-                $post = BlogPost::where('slug', $identifier)
-                    ->orWhere('id', is_numeric($identifier) ? (int) $identifier : 0)
-                    ->first();
-
-                if ($post) {
-                    $post->increment('views');
-                    return $post;
-                }
-            }
-        } catch (Throwable $e) {
-            // Fallback
-        }
-
-        // 3. Fallback Static Data
+        // 2. Fallback Static Data (Không dùng MySQL)
         $staticPosts = collect(self::getStaticBlogPosts());
         $found = $staticPosts->first(function ($item) use ($identifier) {
             return $item['slug'] === $identifier || (string) $item['id'] === (string) $identifier;
@@ -701,9 +727,9 @@ class BlogService
     }
     // #endregion
 
-    // #region Quản trị Bài viết (CRUD MongoDB API)
+    // #region Quản trị Bài viết (CRUD qua Node.js API - Lưu trữ MongoDB)
     /**
-     * Thêm bài viết mới vào MongoDB qua Next.js API
+     * Thêm bài viết mới vào MongoDB qua Next.js Node.js API
      */
     public function ThemBaiViet(array $data): ?object
     {
@@ -712,29 +738,20 @@ class BlogService
             $data['slug'] = Str::slug($data['title']);
         }
 
-        // 1. Thử gửi qua Next.js Node.js API
+        // Nếu có upload ảnh bìa mới từ máy tính, tải lên Node.js API để lưu vào MongoDB
+        if (!empty($data['thumbnail_file'])) {
+            $uploadedUrl = $this->uploadHinhAnh($data['thumbnail_file']);
+            if ($uploadedUrl) {
+                $data['thumbnail'] = $uploadedUrl;
+            }
+            unset($data['thumbnail_file']);
+        }
+
+        // Gửi qua Next.js Node.js API kết nối MongoDB
         try {
-            $response = Http::timeout(3)->post($this->getApiBaseUrl() . '/posts', $data);
+            $response = Http::timeout(5)->post($this->getApiBaseUrl() . '/posts', $data);
             if ($response->successful()) {
                 $created = $response->json('data');
-                // Tùy chọn đồng bộ MySQL nếu có bảng
-                try {
-                    if (self::hasDatabase()) {
-                        BlogPost::create([
-                            'title' => $data['title'],
-                            'slug' => $data['slug'],
-                            'excerpt' => $data['excerpt'] ?? '',
-                            'content' => $data['content'],
-                            'thumbnail' => $data['thumbnail'] ?? 'kkm_prod_1.jpg',
-                            'category' => $data['category'] ?? 'Sản Phẩm Mới',
-                            'author' => $data['author'] ?? 'KKM Beauty Specialist',
-                            'read_time' => $data['read_time'] ?? '5 phút đọc',
-                            'is_featured' => !empty($data['is_featured']),
-                        ]);
-                    }
-                } catch (Throwable $ignore) {
-                }
-
                 $obj = (object) $created;
                 if (!isset($obj->id) && isset($obj->_id)) {
                     $obj->id = $obj->_id;
@@ -745,83 +762,53 @@ class BlogService
             // Next.js API offline
         }
 
-        // 2. Lưu trực tiếp vào MySQL nếu có DB
-        try {
-            if (self::hasDatabase()) {
-                return BlogPost::create($data);
-            }
-        } catch (Throwable $e) {
-        }
-
         return null;
     }
 
     /**
-     * Sửa bài viết trong MongoDB qua Next.js API
+     * Sửa bài viết trong MongoDB qua Next.js Node.js API
      */
     public function SuaBaiViet(string|int $id, array $data): bool
     {
         $this->XoaCacheBlog();
-        // 1. Gửi qua Next.js Node.js API
+
+        // Nếu có upload ảnh bìa mới, tải lên Node.js API để cập nhật vào MongoDB
+        if (!empty($data['thumbnail_file'])) {
+            $uploadedUrl = $this->uploadHinhAnh($data['thumbnail_file']);
+            if ($uploadedUrl) {
+                $data['thumbnail'] = $uploadedUrl;
+            }
+            unset($data['thumbnail_file']);
+        }
+
+        // Gửi qua Next.js Node.js API kết nối MongoDB
         try {
-            $response = Http::timeout(3)->put($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id), $data);
+            $response = Http::timeout(5)->put($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id), $data);
             if ($response->successful()) {
                 return true;
             }
         } catch (Throwable $e) {
             // Next.js API offline
-        }
-
-        // 2. Cập nhật MySQL
-        try {
-            if (self::hasDatabase()) {
-                $post = BlogPost::where('id', is_numeric($id) ? (int) $id : 0)
-                    ->orWhere('slug', (string) $id)
-                    ->first();
-                if ($post) {
-                    return $post->update($data);
-                }
-            }
-        } catch (Throwable $e) {
         }
 
         return false;
     }
 
     /**
-     * Xóa bài viết khỏi MongoDB qua Next.js API
+     * Xóa bài viết khỏi MongoDB qua Next.js Node.js API
      */
     public function XoaBaiViet(string|int $id): bool
     {
         $this->XoaCacheBlog();
-        // 1. Gửi lệnh xóa qua Next.js Node.js API
+
+        // Gửi lệnh xóa qua Next.js Node.js API kết nối MongoDB
         try {
-            $response = Http::timeout(3)->delete($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id));
+            $response = Http::timeout(5)->delete($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id));
             if ($response->successful()) {
-                // Xóa cả trong MySQL nếu có
-                try {
-                    if (self::hasDatabase()) {
-                        BlogPost::where('id', is_numeric($id) ? (int) $id : 0)
-                            ->orWhere('slug', (string) $id)
-                            ->delete();
-                    }
-                } catch (Throwable $ignore) {
-                }
                 return true;
             }
         } catch (Throwable $e) {
             // Next.js API offline
-        }
-
-        // 2. Xóa trong MySQL
-        try {
-            if (self::hasDatabase()) {
-                $deleted = BlogPost::where('id', is_numeric($id) ? (int) $id : 0)
-                    ->orWhere('slug', (string) $id)
-                    ->delete();
-                return (bool) $deleted;
-            }
-        } catch (Throwable $e) {
         }
 
         return false;
@@ -830,29 +817,20 @@ class BlogService
 
     // #region Gợi ý Bài viết, Sản phẩm & Chuyên mục
     /**
-     * Gợi ý các bài blog khác cho sidebar bên phải
+     * Gợi ý các bài blog khác cho sidebar bên phải (Truy vấn từ MongoDB qua Node.js API)
      */
     public function BaiVietGoiY(string|int|null $currentId = null, int $limit = 4): Collection
     {
-        try {
-            if (self::hasDatabase()) {
-                $query = BlogPost::query();
-                if ($currentId) {
-                    $query->where('id', '!=', $currentId)->where('slug', '!=', (string) $currentId);
-                }
-                $posts = $query->orderByDesc('views')->limit($limit)->get();
-                if ($posts->isNotEmpty()) {
-                    return $posts;
-                }
-            }
-        } catch (Throwable $e) {
-            // Fallback
-        }
+        $allPosts = $this->DanhSachBaiViet();
 
-        $staticPosts = collect(self::getStaticBlogPosts());
-        return $staticPosts->reject(function ($item) use ($currentId) {
-            return (string) $item['id'] === (string) $currentId || $item['slug'] === (string) $currentId;
-        })->take($limit)->map(fn($item) => (object) $item)->values();
+        return $allPosts->reject(function ($item) use ($currentId) {
+            $id = $item->id ?? $item->_id ?? null;
+            $slug = $item->slug ?? null;
+            return (string) $id === (string) $currentId || (string) $slug === (string) $currentId;
+        })
+        ->sortByDesc(fn($item) => (int) ($item->views ?? 0))
+        ->take($limit)
+        ->values();
     }
 
     /**
@@ -861,7 +839,7 @@ class BlogService
     public function SanPhamKhuyenDung(int $limit = 3): Collection
     {
         try {
-            if (self::hasDatabase() && Schema::hasTable('products')) {
+            if (Schema::hasTable('products')) {
                 $products = Product::where('is_hot', true)->inRandomOrder()->limit($limit)->get();
                 if ($products->isNotEmpty()) {
                     return $products;

@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // #region Khởi tạo Người dùng (Admin & Khách hàng mẫu)
         $admin = User::firstOrCreate(
             ['email' => 'admin@kkm.vn'],
             [
@@ -63,7 +64,9 @@ class DatabaseSeeder extends Seeder
                 $c
             );
         }
+        // #endregion
 
+        // #region Khởi tạo Dữ liệu Sản phẩm
         $productsData = array (
   0 => 
   array (
@@ -159,7 +162,9 @@ class DatabaseSeeder extends Seeder
                 $p
             );
         }
+        // #endregion
 
+        // #region Khởi tạo Đơn hàng mẫu & Chi tiết đơn hàng
         if (Order::count() === 0) {
             $customer1 = $createdCustomers[0];
             $customer2 = $createdCustomers[1];
@@ -217,7 +222,10 @@ class DatabaseSeeder extends Seeder
                 'price' => 1250000.00,
             ]);
         }
+        // #endregion
 
+        // #region Gọi Seeder Bổ sung (Bài viết Blog)
         $this->call(BlogPostSeeder::class);
+        // #endregion
     }
 }

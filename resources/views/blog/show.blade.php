@@ -97,7 +97,7 @@
                         @foreach($recommendedPosts as $recPost)
                             <a href="{{ route('blog.show', $recPost->slug) }}" class="widget-post-item">
                                 <div class="widget-post-img">
-                                    <img src="{{ asset('images/' . $recPost->thumbnail) }}" alt="{{ $recPost->title }}" loading="lazy">
+                                    <img src="{{ \App\Services\BlogService::getImageUrl($recPost->thumbnail) }}" alt="{{ $recPost->title }}" loading="lazy">
                                 </div>
                                 <div class="widget-post-info">
                                     <span class="widget-post-cat">{{ $recPost->category }}</span>

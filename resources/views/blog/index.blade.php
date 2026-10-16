@@ -55,7 +55,7 @@
                     <div class="blog-featured-card">
                         <div class="featured-img-wrap">
                             <a href="{{ route('blog.show', $featuredPost->slug) }}">
-                                <img src="{{ asset('images/' . $featuredPost->thumbnail) }}" alt="{{ $featuredPost->title }}">
+                                <img src="{{ \App\Services\BlogService::getImageUrl($featuredPost->thumbnail) }}" alt="{{ $featuredPost->title }}">
                             </a>
                             <span class="featured-tag"><i class="fa-solid fa-fire"></i> Tiêu Điểm</span>
                         </div>
@@ -108,7 +108,7 @@
                             <article class="blog-card">
                                 <div class="blog-card-thumb">
                                     <a href="{{ route('blog.show', $post->slug) }}">
-                                        <img src="{{ asset('images/' . $post->thumbnail) }}" alt="{{ $post->title }}" loading="lazy">
+                                        <img src="{{ \App\Services\BlogService::getImageUrl($post->thumbnail) }}" alt="{{ $post->title }}" loading="lazy">
                                     </a>
                                     <span class="blog-card-cat">{{ $post->category }}</span>
                                 </div>
@@ -149,7 +149,7 @@
                             @foreach($recommendedPosts as $rec)
                                 <a href="{{ route('blog.show', $rec->slug) }}" class="widget-post-item">
                                     <div class="widget-post-img">
-                                        <img src="{{ asset('images/' . $rec->thumbnail) }}" alt="{{ $rec->title }}">
+                                        <img src="{{ \App\Services\BlogService::getImageUrl($rec->thumbnail) }}" alt="{{ $rec->title }}">
                                     </div>
                                     <div class="widget-post-info">
                                         <span class="widget-post-cat">{{ $rec->category }}</span>

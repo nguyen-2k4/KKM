@@ -109,7 +109,7 @@
 				<!-- Form Thêm Bài Viết Mới -->
 				<details class="admin-customer-form" style="border-color:#D8E7DD; background:#F5F9F6;">
 					<summary style="color:#588B83; font-size:14px;"><i class="fa-solid fa-plus-circle"></i> Viết bài đăng mới vào MongoDB</summary>
-					<form method="post" action="{{ route('admin.action') }}" style="margin-top:14px;">
+					<form method="post" action="{{ route('admin.action') }}" enctype="multipart/form-data" style="margin-top:14px;">
 						@csrf
 						<input type="hidden" name="action" value="blog_create">
 						
@@ -131,7 +131,7 @@
 							</div>
 						</div>
 
-						<div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px; margin-top:10px;">
+						<div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:12px; margin-top:10px;">
 							<div>
 								<label style="font-weight:600; font-size:13px;">Tác giả
 									<input name="author" value="Minh Anh - KKM Specialist" style="width:100%; padding:9px; border:1px solid #d7cacc; border-radius:4px; margin-top:4px;">
@@ -143,8 +143,13 @@
 								</label>
 							</div>
 							<div>
-								<label style="font-weight:600; font-size:13px;">Tên file ảnh bìa
-									<input name="thumbnail" value="kkm_prod_1.jpg" placeholder="kkm_prod_1.jpg" style="width:100%; padding:9px; border:1px solid #d7cacc; border-radius:4px; margin-top:4px;">
+								<label style="font-weight:600; font-size:13px;">Tải ảnh bìa (lưu MongoDB)
+									<input type="file" name="thumbnail_file" accept="image/*" style="width:100%; padding:6px; border:1px dashed #588B83; border-radius:4px; margin-top:4px; background:#fff; font-size:12px;">
+								</label>
+							</div>
+							<div>
+								<label style="font-weight:600; font-size:13px;">Hoặc link / tên ảnh
+									<input name="thumbnail" value="kkm_prod_1.jpg" placeholder="kkm_prod_1.jpg hoặc URL" style="width:100%; padding:9px; border:1px solid #d7cacc; border-radius:4px; margin-top:4px;">
 								</label>
 							</div>
 						</div>
@@ -188,7 +193,7 @@
 							@forelse($blogPosts as $post)
 							<tr>
 								<td>
-									<img src="{{ asset('images/' . ($post->thumbnail ?? 'kkm_prod_1.jpg')) }}" 
+									<img src="{{ \App\Services\BlogService::getImageUrl($post->thumbnail ?? 'kkm_prod_1.jpg') }}" 
 										 alt="Thumb" 
 										 style="width:50px; height:50px; object-fit:cover; border-radius:4px; border:1px solid #e2e8f0;">
 								</td>
@@ -208,7 +213,7 @@
 										<summary style="cursor:pointer; color:#588B83; font-weight:600; font-size:12px;">
 											<i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa bài viết
 										</summary>
-										<form method="post" action="{{ route('admin.action') }}" class="admin-inline-form" style="background:#f8fafc; padding:12px; border:1px solid #cbd5e1; border-radius:6px; margin-top:8px;">
+										<form method="post" action="{{ route('admin.action') }}" enctype="multipart/form-data" class="admin-inline-form" style="background:#f8fafc; padding:12px; border:1px solid #cbd5e1; border-radius:6px; margin-top:8px;">
 											@csrf
 											<input type="hidden" name="action" value="blog_update">
 											<input type="hidden" name="post_id" value="{{ $post->id ?? $post->_id }}">
@@ -231,8 +236,11 @@
 												</label>
 											</div>
 
-											<div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:6px;">
-												<label style="font-size:12px; font-weight:600;">Ảnh:
+											<div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:6px;">
+												<label style="font-size:12px; font-weight:600;">Tải ảnh mới:
+													<input type="file" name="thumbnail_file" accept="image/*" style="width:100%; padding:4px; font-size:11px; margin-top:2px; border:1px dashed #588B83; border-radius:4px; background:#fff;">
+												</label>
+												<label style="font-size:12px; font-weight:600;">Link/tên ảnh:
 													<input name="thumbnail" value="{{ $post->thumbnail }}" style="width:100%; padding:6px; font-size:12px; margin-top:2px;">
 												</label>
 												<label style="font-size:12px; font-weight:600;">Thời gian:

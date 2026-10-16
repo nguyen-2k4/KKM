@@ -135,7 +135,8 @@ class AdminController extends Controller
             'title' => 'required|string|max:255',
             'category' => 'nullable|string|max:100',
             'author' => 'nullable|string|max:100',
-            'thumbnail' => 'nullable|string|max:255',
+            'thumbnail' => 'nullable|string|max:500',
+            'thumbnail_file' => 'nullable|file|image|max:10240',
             'read_time' => 'nullable|string|max:50',
             'excerpt' => 'nullable|string',
             'content' => 'required|string',
@@ -143,9 +144,13 @@ class AdminController extends Controller
         ]);
 
         $validated['is_featured'] = $request->has('is_featured');
+        if ($request->hasFile('thumbnail_file')) {
+            $validated['thumbnail_file'] = $request->file('thumbnail_file');
+        }
+
         $this->blogService->ThemBaiViet($validated);
 
-        return back()->with('success', 'Đã thêm bài viết mới vào hệ thống Blog (MongoDB)!');
+        return back()->with('success', 'Đã thêm bài viết mới và lưu trữ vào MongoDB thành công!');
     }
 
     public function SuaBaiViet(Request $request): RedirectResponse
@@ -155,7 +160,8 @@ class AdminController extends Controller
             'title' => 'required|string|max:255',
             'category' => 'nullable|string|max:100',
             'author' => 'nullable|string|max:100',
-            'thumbnail' => 'nullable|string|max:255',
+            'thumbnail' => 'nullable|string|max:500',
+            'thumbnail_file' => 'nullable|file|image|max:10240',
             'read_time' => 'nullable|string|max:50',
             'excerpt' => 'nullable|string',
             'content' => 'required|string',
@@ -163,9 +169,13 @@ class AdminController extends Controller
         ]);
 
         $validated['is_featured'] = $request->has('is_featured');
+        if ($request->hasFile('thumbnail_file')) {
+            $validated['thumbnail_file'] = $request->file('thumbnail_file');
+        }
+
         $this->blogService->SuaBaiViet($id, $validated);
 
-        return back()->with('success', 'Đã cập nhật bài viết thành công (MongoDB)!');
+        return back()->with('success', 'Đã cập nhật bài viết thành công trên MongoDB!');
     }
 
     public function XoaBaiViet(Request $request): RedirectResponse
