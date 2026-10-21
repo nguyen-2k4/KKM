@@ -2,350 +2,250 @@
 
 @section('content')
 <style>
-.products-layout-wrapper {
+.kkm-prod-page-wrap {
     max-width: 1280px;
     margin: 0 auto;
-    padding: 30px 20px 60px;
+    padding: 36px 24px 72px;
 }
 
-/* Page Title Section */
-.products-header-banner {
-    margin-bottom: 24px;
+/* Page Header Banner */
+.kkm-prod-banner {
+    background: var(--sage);
+    border-radius: 24px;
+    padding: 36px 32px;
+    margin-bottom: 32px;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
 }
-.products-header-banner h1 {
-    font-size: 28px;
-    font-weight: 800;
-    color: var(--text-main);
+.kkm-prod-banner h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
     margin-bottom: 8px;
 }
-.products-header-banner p {
-    color: var(--text-muted);
-    font-size: 14px;
+.kkm-prod-banner p {
+    color: #475c4c;
+    font-size: 15.5px;
+    max-width: 650px;
     line-height: 1.6;
 }
 
 /* Layout 2 Cột */
-.products-main-grid {
+.kkm-prod-main-grid {
     display: grid;
-    grid-template-columns: 260px 1fr;
-    gap: 24px;
+    grid-template-columns: 270px 1fr;
+    gap: 28px;
     align-items: start;
 }
 @media (max-width: 991px) {
-    .products-main-grid {
+    .kkm-prod-main-grid {
         grid-template-columns: 1fr;
     }
 }
 
-/* Sidebar Bên Trái - Bộ Lọc */
-.sidebar-filter-card {
-    background: #fff;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: var(--shadow-sm);
+/* Sidebar Filter Card */
+.kkm-sidebar-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 20px;
+    box-shadow: 0 10px 25px rgba(37, 75, 56, 0.05);
 }
-.sidebar-title {
-    font-size: 15px;
+.kkm-sidebar-heading {
+    font-size: 16px;
     font-weight: 700;
-    color: var(--primary-color);
+    color: var(--forest);
     padding-bottom: 12px;
-    margin-bottom: 16px;
-    border-bottom: 2px solid var(--secondary-color);
+    margin-bottom: 18px;
+    border-bottom: 1.5px solid var(--sage);
     display: flex;
     align-items: center;
     gap: 8px;
 }
-.filter-group-heading {
+.kkm-filter-group-title {
     font-size: 14px;
     font-weight: 700;
-    color: var(--text-main);
-    margin: 16px 0 10px;
+    color: var(--ink);
+    margin: 20px 0 12px;
 }
-.filter-category-list {
+.kkm-filter-cat-list {
     list-style: none;
     padding: 0;
     margin: 0 0 20px;
 }
-.filter-category-item {
+.kkm-filter-cat-item {
     margin-bottom: 6px;
 }
-.filter-category-link {
+.kkm-filter-cat-link {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px;
-    border-radius: 8px;
-    color: var(--text-main);
+    padding: 9px 14px;
+    border-radius: 9999px;
+    color: var(--ink);
     text-decoration: none;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 500;
-    transition: var(--transition-fast);
+    transition: all 0.2s ease;
 }
-.filter-category-link:hover, .filter-category-link.active {
-    background: var(--secondary-color);
-    color: var(--primary-color);
-    font-weight: 700;
+.kkm-filter-cat-link:hover {
+    background: var(--sage);
+    color: var(--forest);
 }
-
-/* Thương hiệu Grid Logo */
-.brand-grid-select {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 20px;
-}
-.brand-chip-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 8px 6px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    font-size: 12px;
+.kkm-filter-cat-link.active {
+    background: var(--forest);
+    color: #ffffff !important;
     font-weight: 600;
-    color: var(--text-muted);
-    text-decoration: none;
-    text-align: center;
-    background: #fafcfb;
-    transition: var(--transition-fast);
-}
-.brand-chip-btn:hover, .brand-chip-btn.active {
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-    background: #fff;
-    box-shadow: 0 2px 8px rgba(88,139,131,0.12);
 }
 
-/* Lọc mức giá */
-.price-filter-box {
-    background: #f9fbf9;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 14px;
-    margin-top: 10px;
-}
-.price-inputs {
+/* Brand Pills */
+.kkm-brand-grid {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-}
-.price-input-field {
-    width: 100%;
-    padding: 6px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    font-size: 12px;
-    text-align: center;
-}
-.btn-apply-filter {
-    width: 100%;
-    padding: 9px;
-    background: var(--primary-color);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: var(--transition-fast);
-}
-.btn-apply-filter:hover {
-    background: var(--primary-dark);
-}
-
-/* Thanh Sắp Xếp Trên Cùng (Top Sorting Bar) */
-.top-sorting-bar {
-    background: #fff;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 8px;
-    display: flex;
-    align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 24px;
-    overflow-x: auto;
 }
-.sort-label {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--text-muted);
-    padding: 0 12px;
-    white-space: nowrap;
-}
-.sort-tab-btn {
-    padding: 8px 18px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text-main);
-    font-size: 13.5px;
-    font-weight: 600;
+.kkm-brand-chip {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
     text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: var(--transition-fast);
+    transition: all 0.2s ease;
 }
-.sort-tab-btn:hover {
-    background: #f0f7f4;
+.kkm-brand-chip:hover {
+    border-color: var(--forest);
+    color: var(--forest);
 }
-.sort-tab-btn.active {
-    background: var(--secondary-color);
-    color: var(--primary-color);
-    border-color: var(--primary-light);
-    font-weight: 700;
-}
-.sort-dropdown-select {
-    padding: 7px 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    font-size: 13.5px;
+.kkm-brand-chip.active {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #ffffff;
     font-weight: 600;
-    color: var(--text-main);
-    background: #fff;
-    cursor: pointer;
-    margin-left: auto;
 }
 
-/* Lưới Sản Phẩm Modern Card */
-.products-grid-list {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
-}
-@media (max-width: 1100px) {
-    .products-grid-list { grid-template-columns: repeat(3, 1fr); }
-}
-@media (max-width: 768px) {
-    .products-grid-list { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 480px) {
-    .products-grid-list { grid-template-columns: 1fr; }
-}
-
-.product-item-card {
-    background: #fff;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    overflow: hidden;
+/* Price Filter Form */
+.kkm-price-inputs {
     display: flex;
-    flex-direction: column;
-    transition: var(--transition);
-    position: relative;
-}
-.product-item-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-md);
-    border-color: var(--primary-light);
-}
-.product-img-holder {
-    width: 100%;
-    aspect-ratio: 1/1;
-    overflow: hidden;
-    background: #fafcfb;
-    position: relative;
-}
-.product-img-holder img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.4s ease;
-}
-.product-item-card:hover .product-img-holder img {
-    transform: scale(1.06);
-}
-.product-body-info {
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-.product-brand-tag {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--primary-color);
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
-}
-.product-title-name {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--text-main);
-    text-decoration: none;
-    line-height: 1.4;
-    height: 38px;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    margin-bottom: 10px;
-}
-.product-title-name:hover {
-    color: var(--primary-color);
-}
-.product-price-row {
-    display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
-    margin-top: auto;
     margin-bottom: 12px;
 }
-.current-price {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--color-error);
-}
-.old-price-text {
-    font-size: 12px;
-    color: var(--text-muted);
-    text-decoration: line-through;
-}
-.btn-card-add-cart {
+.kkm-price-field {
     width: 100%;
-    padding: 9px;
-    background: var(--secondary-color);
-    color: var(--primary-color);
-    border: 1px solid var(--accent-light);
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: var(--transition-fast);
+    padding: 8px 12px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    font-size: 13.5px;
+    outline: none;
 }
-.btn-card-add-cart:hover {
-    background: var(--primary-color);
-    color: #fff;
-    border-color: var(--primary-color);
+.kkm-price-field:focus {
+    border-color: var(--forest);
+}
+.kkm-btn-apply-price {
+    width: 100%;
+    padding: 9px 16px;
+    background: var(--forest);
+    color: #ffffff;
+    border-radius: 9999px;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.kkm-btn-apply-price:hover {
+    background: var(--forest-hover);
+}
+
+/* Top Sorting Toolbar */
+.kkm-sort-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 18px;
+    margin-bottom: 24px;
+}
+.kkm-sort-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-right: 6px;
+}
+.kkm-sort-chip {
+    padding: 7px 16px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+.kkm-sort-chip:hover {
+    background: var(--sage);
+    color: var(--forest);
+}
+.kkm-sort-chip.active {
+    background: var(--forest);
+    color: #ffffff;
+    font-weight: 600;
+}
+.kkm-sort-select {
+    margin-left: auto;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    outline: none;
+    cursor: pointer;
+}
+.kkm-sort-select:focus {
+    border-color: var(--forest);
 }
 </style>
 
-<div class="products-layout-wrapper">
+<div class="kkm-prod-page-wrap">
     <!-- Header Banner -->
-    <div class="products-header-banner">
-        <h1>Danh Sách Sản Phẩm Mỹ Phẩm</h1>
-        <p>Mỹ phẩm chính hãng Hàn Quốc từ các thương hiệu hàng đầu: Wecure, Pink Rosa, Rubato...</p>
+    <div class="kkm-prod-banner">
+        <p class="kkm-section-kicker">DANH MỤC SẢN PHẨM</p>
+        <h1>Tuyển chọn mỹ phẩm KKM</h1>
+        <p>Mỹ phẩm chính hãng Hàn Quốc từ các thương hiệu hàng đầu: Wecure, Pink Rosa, Rubato, COSRX... Nuôi dưỡng làn da sáng khỏe tự nhiên.</p>
     </div>
 
     <!-- 2 Cột Main Layout -->
-    <div class="products-main-grid">
-        <!-- Sidebar Bên Trái (Lọc theo danh mục & thương hiệu & giá) -->
-        <aside class="sidebar-filter-card">
-            <div class="sidebar-title">
-                <i class="fa-solid fa-list-ul"></i> Danh sách sản phẩm
+    <div class="kkm-prod-main-grid">
+        <!-- Sidebar Bên Trái: Bộ Lọc -->
+        <aside class="kkm-sidebar-card">
+            <div class="kkm-sidebar-heading">
+                <i class="fa-solid fa-sliders"></i> Bộ lọc sản phẩm
             </div>
 
             <!-- Loại Sản Phẩm -->
-            <div class="filter-group-heading">Loại sản phẩm</div>
-            <ul class="filter-category-list">
+            <div class="kkm-filter-group-title">Danh mục sản phẩm</div>
+            <ul class="kkm-filter-cat-list">
                 @php
                     $categories = [
                         '' => 'Tất cả sản phẩm',
-                        'skin-care' => 'Skincare / Chăm sóc da',
-                        'body-care' => 'Body Care / Dưỡng thể',
-                        'hair-care' => 'Hair Care / Chăm sóc tóc',
-                        'perfume' => 'Perfume / Nước hoa',
+                        'skin-care' => 'Chăm sóc da (Skincare)',
+                        'makeup' => 'Trang điểm (Makeup)',
+                        'lip' => 'Son môi (Lip Care)',
+                        'body-care' => 'Dưỡng thể (Body Care)',
+                        'hair-care' => 'Chăm sóc tóc (Hair Care)',
+                        'perfume' => 'Nước hoa (Perfume)',
                         'supplement' => 'Thực phẩm bổ sung',
                     ];
                     $currentCat = request('category', '');
@@ -354,9 +254,9 @@
                 @endphp
 
                 @foreach($categories as $catKey => $catLabel)
-                    <li class="filter-category-item">
+                    <li class="kkm-filter-cat-item">
                         <a href="{{ route('products', array_merge(request()->except('category', 'page'), $catKey ? ['category' => $catKey] : [])) }}"
-                           class="filter-category-link {{ $currentCat === $catKey ? 'active' : '' }}">
+                           class="kkm-filter-cat-link {{ $currentCat === $catKey ? 'active' : '' }}">
                             <span>{{ $catLabel }}</span>
                             <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i>
                         </a>
@@ -364,105 +264,121 @@
                 @endforeach
             </ul>
 
-            <!-- Lựa Chọn Hãng / Thương Hiệu -->
-            <div class="filter-group-heading">Lựa chọn hãng</div>
-            <div class="brand-grid-select">
-                @foreach(['Wecure', 'Pink Rosa', 'Rubato', 'Innisfree', 'Laneige', 'COSRX'] as $b)
+            <!-- Lựa Chọn Thương Hiệu -->
+            <div class="kkm-filter-group-title">Thương hiệu</div>
+            <div class="kkm-brand-grid">
+                @foreach(['Wecure', 'Pink Rosa', 'Rubato', 'Innisfree', 'Laneige', 'COSRX', 'Anua'] as $b)
                     <a href="{{ route('products', array_merge(request()->except('brand', 'page'), $currentBrand === $b ? [] : ['brand' => $b])) }}"
-                       class="brand-chip-btn {{ $currentBrand === $b ? 'active' : '' }}">
+                       class="kkm-brand-chip {{ $currentBrand === $b ? 'active' : '' }}">
                         {{ $b }}
                     </a>
                 @endforeach
             </div>
 
             <!-- Mức Giá -->
-            <div class="filter-group-heading">Mức giá</div>
+            <div class="kkm-filter-group-title">Khoảng giá (VNĐ)</div>
             <form method="get" action="{{ route('products') }}">
                 @if(request('category')) <input type="hidden" name="category" value="{{ request('category') }}"> @endif
                 @if(request('brand')) <input type="hidden" name="brand" value="{{ request('brand') }}"> @endif
                 @if(request('q')) <input type="hidden" name="q" value="{{ request('q') }}"> @endif
                 @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
 
-                <div class="price-filter-box">
-                    <div class="price-inputs">
-                        <input type="number" name="min_price" class="price-input-field" placeholder="Từ" value="{{ request('min_price') }}">
-                        <span style="color:var(--text-muted);">-</span>
-                        <input type="number" name="max_price" class="price-input-field" placeholder="Đến" value="{{ request('max_price') }}">
-                    </div>
-                    <button type="submit" class="btn-apply-filter">ÁP DỤNG</button>
+                <div class="kkm-price-inputs">
+                    <input type="number" name="min_price" class="kkm-price-field" placeholder="Từ" value="{{ request('min_price') }}">
+                    <span style="color:var(--muted);">-</span>
+                    <input type="number" name="max_price" class="kkm-price-field" placeholder="Đến" value="{{ request('max_price') }}">
                 </div>
+                <button type="submit" class="kkm-btn-apply-price">Áp dụng lọc giá</button>
             </form>
         </aside>
 
-        <!-- Cột Phải: Thanh Sắp Xếp & Lưới Sản Phẩm -->
+        <!-- Cột Phải: Toolbar Sắp Xếp & Lưới Sản Phẩm -->
         <div>
-            <!-- Top Sorting Bar -->
-            <div class="top-sorting-bar">
-                <span class="sort-label">Sắp xếp theo</span>
+            <!-- Top Sorting Toolbar -->
+            <div class="kkm-sort-toolbar">
+                <span class="kkm-sort-label">Sắp xếp:</span>
 
                 <a href="{{ route('products', array_merge(request()->all(), ['sort' => 'relevant'])) }}"
-                   class="sort-tab-btn {{ $currentSort === 'relevant' ? 'active' : '' }}">
+                   class="kkm-sort-chip {{ $currentSort === 'relevant' ? 'active' : '' }}">
                    Liên quan
                 </a>
 
                 <a href="{{ route('products', array_merge(request()->all(), ['sort' => 'newest'])) }}"
-                   class="sort-tab-btn {{ $currentSort === 'newest' ? 'active' : '' }}">
+                   class="kkm-sort-chip {{ $currentSort === 'newest' ? 'active' : '' }}">
                    Mới nhất
                 </a>
 
                 <a href="{{ route('products', array_merge(request()->all(), ['sort' => 'hot'])) }}"
-                   class="sort-tab-btn {{ $currentSort === 'hot' ? 'active' : '' }}">
-                   Bán chạy / Hot
+                   class="kkm-sort-chip {{ $currentSort === 'hot' ? 'active' : '' }}">
+                   Bán chạy
                 </a>
 
-                <select class="sort-dropdown-select" onchange="location = this.value;">
+                <select class="kkm-sort-select" onchange="location = this.value;">
                     <option value="{{ route('products', array_merge(request()->all(), ['sort' => 'price_asc'])) }}" @selected($currentSort === 'price_asc')>Giá: Thấp đến Cao</option>
                     <option value="{{ route('products', array_merge(request()->all(), ['sort' => 'price_desc'])) }}" @selected($currentSort === 'price_desc')>Giá: Cao đến Thấp</option>
                 </select>
             </div>
 
-            <!-- Product Grid List -->
-            <div class="products-grid-list">
+            <!-- Product Grid List theo phong cách mới -->
+            <div class="kkm-prod-grid" style="grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));">
                 @forelse($products as $product)
-                    <article class="product-item-card">
-                        <a href="{{ route('product', ['id' => $product->id]) }}" class="product-img-holder">
-                            <img src="{{ asset('images/' . $product->image) }}" alt="{{ $product->name }}" loading="lazy">
-                        </a>
-                        <div class="product-body-info">
-                            <span class="product-brand-tag">{{ $product->brand }}</span>
-                            <a href="{{ route('product', ['id' => $product->id]) }}" class="product-title-name">
+                    <article class="kkm-prod-card" data-product-id="{{ $product->id }}">
+                        <div class="kkm-prod-thumb-wrap">
+                            <a href="{{ route('product', ['id' => $product->id]) }}" style="display:block; width:100%; height:100%;">
+                                @if($product->image)
+                                    <img src="{{ asset('images/' . $product->image) }}" alt="{{ $product->name }}" class="kkm-prod-thumb" loading="lazy">
+                                @else
+                                    <img src="{{ asset('images/kkm_prod_1.jpg') }}" alt="{{ $product->name }}" class="kkm-prod-thumb" loading="lazy">
+                                @endif
+                            </a>
+
+                            @if($product->is_hot)
+                                <span class="kkm-prod-badge">Bán chạy</span>
+                            @elseif($product->is_new)
+                                <span class="kkm-prod-badge badge-new">Mới</span>
+                            @endif
+                        </div>
+
+                        <div class="kkm-prod-info">
+                            <p class="kkm-prod-rating">★★★★★ 4.9</p>
+                            <a href="{{ route('product', ['id' => $product->id]) }}" class="kkm-prod-title" title="{{ $product->name }}">
                                 {{ $product->name }}
                             </a>
-                            <div class="product-price-row">
-                                <span class="current-price">{{ number_format($product->price, 0, ',', '.') }}đ</span>
-                                @if($product->old_price)
-                                    <span class="old-price-text">{{ number_format($product->old_price, 0, ',', '.') }}đ</span>
+                            <p class="kkm-prod-desc">
+                                {{ $product->description ?? 'Chiết xuất từ thiên nhiên lành tính, an toàn và hiệu quả cho da.' }}
+                            </p>
+
+                            <div class="kkm-prod-price-row">
+                                <span class="kkm-prod-price">{{ number_format($product->price, 0, ',', '.') }} ₫</span>
+                                @if($product->old_price && $product->old_price > $product->price)
+                                    <span class="kkm-prod-old-price">{{ number_format($product->old_price, 0, ',', '.') }} ₫</span>
                                 @endif
                             </div>
-                            <button class="btn-card-add-cart add-to-cart-btn"
-                                    data-id="{{ $product->id }}"
-                                    data-name="{{ $product->name }}"
-                                    data-price="{{ $product->price }}"
-                                    data-image="{{ $product->image }}">
-                                <i class="fa-solid fa-cart-shopping" style="margin-right: 4px;"></i> Thêm vào giỏ
+
+                            <button type="button" class="kkm-prod-add-btn add-to-cart-btn"
+                                data-id="{{ $product->id }}"
+                                data-name="{{ $product->name }}"
+                                data-price="{{ $product->price }}"
+                                data-image="{{ $product->image }}">
+                                <i class="fa-solid fa-plus" style="font-size:12px"></i> Thêm vào giỏ
                             </button>
                         </div>
                     </article>
                 @empty
-                    <div style="grid-column: 1 / -1; background:#fff; border:1px solid var(--border-color); border-radius:12px; padding: 50px 20px; text-align:center; color: var(--text-muted);">
-                        <i class="fa-solid fa-box-open" style="font-size: 48px; color: var(--primary-color); margin-bottom: 15px; display:block;"></i>
-                        <h3 style="font-size: 18px; color: var(--text-main); margin-bottom: 8px;">Không tìm thấy sản phẩm phù hợp</h3>
-                        <p style="font-size: 14px;">Vui lòng thử chọn danh mục hoặc bộ lọc khác.</p>
+                    <div style="grid-column: 1 / -1; background:var(--card-bg); border:1px solid var(--border); border-radius:20px; padding: 60px 24px; text-align:center;">
+                        <i class="fa-solid fa-box-open" style="font-size: 48px; color: var(--olive); margin-bottom: 16px; display:block;"></i>
+                        <h3 style="font-size: 19px; color: var(--ink); margin-bottom: 8px; font-weight:700;">Không tìm thấy sản phẩm phù hợp</h3>
+                        <p style="font-size: 14.5px; color: var(--muted); max-width:400px; margin:0 auto 20px;">Vui lòng thử chọn danh mục hoặc điều chỉnh bộ lọc tìm kiếm khác.</p>
+                        <a href="{{ route('products') }}" class="pill-btn-forest" style="font-size:13.5px; padding:10px 24px;">Xóa bộ lọc</a>
                     </div>
                 @endforelse
             </div>
 
             <!-- Phân Trang -->
-            <div class="products-pagination" style="margin-top: 30px;">
+            <div style="margin-top: 36px; display:flex; justify-content:center;">
                 {{ $products->withQueryString()->links('pagination.custom') }}
             </div>
         </div>
     </div>
 </div>
 @endsection
-
