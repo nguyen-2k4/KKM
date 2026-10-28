@@ -143,6 +143,92 @@
     </div>
 </section>
 
+<!-- SECTION BLOG & BÍ QUYẾT LÀM ĐẸP (CAROUSEL) -->
+<section id="home-blog-journal" class="kkm-section home-blog-section">
+    <div class="kkm-section-header">
+        <div>
+            <p class="kkm-section-kicker"><i class="fa-solid fa-sparkles"></i> KKM BEAUTY JOURNAL</p>
+            <h2 class="kkm-section-title">Bí quyết & Xu hướng làm đẹp</h2>
+        </div>
+        <div class="home-blog-header-right">
+            <a href="{{ route('blog') }}" class="home-blog-view-all">
+                Xem tất cả bài viết <i class="fa-solid fa-arrow-right"></i>
+            </a>
+            <div class="home-blog-nav-btns">
+                <button type="button" class="home-blog-nav-btn prev" id="blogCarouselPrev" aria-label="Bài trước">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button type="button" class="home-blog-nav-btn next" id="blogCarouselNext" aria-label="Bài tiếp theo">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if(!empty($featuredBlogPosts) && $featuredBlogPosts->isNotEmpty())
+        <div class="home-blog-carousel-wrapper" id="homeBlogCarousel">
+            <div class="home-blog-carousel-track" id="homeBlogTrack">
+                @foreach($featuredBlogPosts as $index => $bPost)
+                    <article class="home-blog-card" data-index="{{ $index }}">
+                        <a href="{{ route('blog.show', $bPost->slug) }}" class="home-blog-thumb-wrap">
+                            <img src="{{ \App\Services\BlogService::getImageUrl($bPost->thumbnail ?? null) }}" 
+                                 alt="{{ $bPost->title }}" 
+                                 loading="lazy" 
+                                 class="home-blog-thumb-img">
+                            <span class="home-blog-category-tag">
+                                <i class="fa-solid fa-tag"></i> {{ $bPost->category ?? 'Làm Đẹp' }}
+                            </span>
+                            <span class="home-blog-read-badge">
+                                <i class="fa-regular fa-clock"></i> {{ $bPost->read_time ?? '5 phút đọc' }}
+                            </span>
+                        </a>
+
+                        <div class="home-blog-body">
+                            <div class="home-blog-meta-top">
+                                <span class="home-blog-date">
+                                    <i class="fa-regular fa-calendar"></i> {{ date('d/m/Y', strtotime($bPost->published_at ?? now())) }}
+                                </span>
+                                <span class="home-blog-views">
+                                    <i class="fa-regular fa-eye"></i> {{ number_format($bPost->views ?? 0) }} lượt xem
+                                </span>
+                            </div>
+
+                            <h3 class="home-blog-title">
+                                <a href="{{ route('blog.show', $bPost->slug) }}" title="{{ $bPost->title }}">
+                                    {{ $bPost->title }}
+                                </a>
+                            </h3>
+
+                            <p class="home-blog-excerpt">
+                                {{ Str::limit(strip_tags($bPost->excerpt ?? $bPost->content ?? ''), 115) }}
+                            </p>
+
+                            <div class="home-blog-footer">
+                                <div class="home-blog-author">
+                                    <img src="{{ $bPost->author_avatar ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' }}" 
+                                         alt="{{ $bPost->author ?? 'Tác giả KKM' }}" 
+                                         class="home-blog-author-avatar">
+                                    <span class="home-blog-author-name">{{ $bPost->author ?? 'KKM Specialist' }}</span>
+                                </div>
+                                <a href="{{ route('blog.show', $bPost->slug) }}" class="home-blog-read-more">
+                                    Đọc bài <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+
+            <!-- Dots Indicator -->
+            <div class="home-blog-dots" id="homeBlogDots"></div>
+        </div>
+    @else
+        <div class="home-blog-empty">
+            <p>Đang cập nhật các bài viết làm đẹp mới nhất.</p>
+        </div>
+    @endif
+</section>
+
 <!-- SECTION VÌ SAO CHỌN KKM? -->
 <section id="about" class="kkm-trust-section">
     <div style="text-align:center; margin-bottom:36px;">
@@ -193,3 +279,142 @@
     </div>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const track = document.getElementById('homeBlogTrack');
+    const carouselWrapper = document.getElementById('homeBlogCarousel');
+    const prevBtn = document.getElementById('blogCarouselPrev');
+    const nextBtn = document.getElementById('blogCarouselNext');
+    const dotsContainer = document.getElementById('homeBlogDots');
+
+    if (!track || !carouselWrapper) return;
+
+    const cards = Array.from(track.querySelectorAll('.home-blog-card'));
+    const totalCards = cards.length;
+    if (totalCards === 0) return;
+
+    let currentIndex = 0;
+    let itemsPerView = window.innerWidth < 768 ? 1 : 2;
+    let isPaused = false;
+    let autoPlayTimer = null;
+
+    function getCardWidth() {
+        if (cards.length === 0) return 0;
+        const card = cards[0];
+        const style = window.getComputedStyle(track);
+        const gap = parseFloat(style.columnGap || style.gap) || 24;
+        return card.offsetWidth + gap;
+    }
+
+    function updateDots() {
+        if (!dotsContainer) return;
+        dotsContainer.innerHTML = '';
+        const maxIndex = Math.max(0, totalCards - itemsPerView);
+        for (let i = 0; i <= maxIndex; i++) {
+            const dot = document.createElement('button');
+            dot.className = 'home-blog-dot' + (i === currentIndex ? ' active' : '');
+            dot.setAttribute('type', 'button');
+            dot.setAttribute('aria-label', 'Chuyển đến bài ' + (i + 1));
+            dot.addEventListener('click', () => {
+                goToSlide(i);
+                resetTimer();
+            });
+            dotsContainer.appendChild(dot);
+        }
+    }
+
+    function goToSlide(index) {
+        itemsPerView = window.innerWidth < 768 ? 1 : 2;
+        const maxIndex = Math.max(0, totalCards - itemsPerView);
+        if (index > maxIndex) {
+            currentIndex = 0;
+        } else if (index < 0) {
+            currentIndex = maxIndex;
+        } else {
+            currentIndex = index;
+        }
+
+        const moveAmount = currentIndex * getCardWidth();
+        track.style.transform = `translateX(-${moveAmount}px)`;
+
+        if (dotsContainer) {
+            const dots = dotsContainer.querySelectorAll('.home-blog-dot');
+            dots.forEach((dot, idx) => {
+                dot.classList.toggle('active', idx === currentIndex);
+            });
+        }
+    }
+
+    function nextSlide() {
+        itemsPerView = window.innerWidth < 768 ? 1 : 2;
+        const maxIndex = Math.max(0, totalCards - itemsPerView);
+        if (currentIndex >= maxIndex) {
+            goToSlide(0);
+        } else {
+            goToSlide(currentIndex + 1);
+        }
+    }
+
+    function prevSlide() {
+        itemsPerView = window.innerWidth < 768 ? 1 : 2;
+        const maxIndex = Math.max(0, totalCards - itemsPerView);
+        if (currentIndex <= 0) {
+            goToSlide(maxIndex);
+        } else {
+            goToSlide(currentIndex - 1);
+        }
+    }
+
+    if (nextBtn) nextBtn.addEventListener('click', () => { nextSlide(); resetTimer(); });
+    if (prevBtn) prevBtn.addEventListener('click', () => { prevSlide(); resetTimer(); });
+
+    function startTimer() {
+        if (autoPlayTimer) clearInterval(autoPlayTimer);
+        autoPlayTimer = setInterval(() => {
+            if (!isPaused) {
+                nextSlide();
+            }
+        }, 5000);
+    }
+
+    function resetTimer() {
+        clearInterval(autoPlayTimer);
+        startTimer();
+    }
+
+    carouselWrapper.addEventListener('mouseenter', () => { isPaused = true; });
+    carouselWrapper.addEventListener('mouseleave', () => { isPaused = false; });
+
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    carouselWrapper.addEventListener('touchstart', (e) => {
+        isPaused = true;
+        touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    carouselWrapper.addEventListener('touchend', (e) => {
+        isPaused = false;
+        touchEndX = e.changedTouches[0].screenX;
+        const threshold = 40;
+        if (touchStartX - touchEndX > threshold) {
+            nextSlide();
+        } else if (touchEndX - touchStartX > threshold) {
+            prevSlide();
+        }
+        resetTimer();
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+        itemsPerView = window.innerWidth < 768 ? 1 : 2;
+        updateDots();
+        goToSlide(currentIndex);
+    });
+
+    updateDots();
+    startTimer();
+});
+</script>
+@endpush

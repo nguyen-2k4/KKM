@@ -834,6 +834,39 @@ class BlogService
     }
 
     /**
+     * Lấy bài viết tiếp theo để đọc liên tục (Continuous Reading Infinite Scroll)
+     */
+    public function BaiVietTiepTheo(string $currentSlug): ?object
+    {
+        $allPosts = $this->DanhSachBaiViet();
+        if ($allPosts->isEmpty()) {
+            return null;
+        }
+
+        $currentIndex = $allPosts->search(function ($item) use ($currentSlug) {
+            return ($item->slug ?? '') === $currentSlug;
+        });
+
+        if ($currentIndex === false) {
+            $nextPost = $allPosts->first();
+        } else {
+            $nextIndex = $currentIndex + 1;
+            if ($nextIndex < $allPosts->count()) {
+                $nextPost = $allPosts->get($nextIndex);
+            } else {
+                // Đã tới bài cuối, xoay vòng lại bài đầu tiên khác bài hiện tại
+                $nextPost = $allPosts->first(fn($p) => ($p->slug ?? '') !== $currentSlug);
+            }
+        }
+
+        if (!$nextPost) {
+            return null;
+        }
+
+        return $this->ChiTietBaiViet($nextPost->slug ?? $nextPost->id);
+    }
+
+    /**
      * Sản phẩm khuyên dùng kèm bài viết cho sidebar
      */
     public function SanPhamKhuyenDung(int $limit = 3): Collection

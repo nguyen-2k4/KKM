@@ -60,5 +60,31 @@ class BlogController extends Controller
             'categories' => $categories,
         ]);
     }
+
+    /**
+     * API lấy bài viết kế tiếp cho tính năng Infinite Scroll (Continuous Reading)
+     */
+    public function nextPostApi(string $slug): \Illuminate\Http\JsonResponse
+    {
+        $nextPost = $this->blogService->BaiVietTiepTheo($slug);
+
+        if (!$nextPost) {
+            return \App\Http\Responses\ApiResponse::error('Không tìm thấy bài viết kế tiếp', 404);
+        }
+
+        return \App\Http\Responses\ApiResponse::success(data: [
+            'id' => $nextPost->id ?? null,
+            'title' => $nextPost->title,
+            'slug' => $nextPost->slug,
+            'category' => $nextPost->category ?? 'Làm Đẹp',
+            'read_time' => $nextPost->read_time ?? '5 phút đọc',
+            'views' => (int) ($nextPost->views ?? 0),
+            'author' => $nextPost->author ?? 'KKM Beauty Specialist',
+            'author_avatar' => $nextPost->author_avatar ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+            'published_at' => date('d/m/Y', strtotime($nextPost->published_at ?? now())),
+            'content' => $nextPost->content ?? '',
+            'url' => route('blog.show', $nextPost->slug),
+        ]);
+    }
     // #endregion
 }

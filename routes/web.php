@@ -18,6 +18,7 @@ Route::get('/about', [HomeController::class, 'TrangGioiThieu'])->name('about');
 // #region Blog & Làm Đẹp
 Route::get('/blog', [BlogController::class, 'index'])->name('blog');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
+Route::get('/api/blog/next/{slug}', [BlogController::class, 'nextPostApi'])->name('api.blog.next');
 // #endregion
 
 // #region Sản Phẩm
@@ -45,5 +46,7 @@ Route::post('/admin', [AdminController::class, 'XuLyThaoTacQuanTri'])->name('adm
 // #endregion
 
 // #region API Gateway
-Route::match(['get', 'post'], '/api', [ApiController::class, 'XuLyYeuCauApi'])->name('api');
+Route::match(['get', 'post'], '/api', [ApiController::class, 'XuLyYeuCauApi'])
+    ->middleware('throttle.api')
+    ->name('api');
 // #endregion

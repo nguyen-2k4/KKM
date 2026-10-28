@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Contracts\CustomerManagementInterface;
 use App\Http\Responses\ApiResponse;
+use App\Services\Security\TokenSecurityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ class AuthController extends Controller
 {
     public function __construct(
         private CustomerManagementInterface $userService,
+        private TokenSecurityService $tokenService,
     ) {}
 
     // #region Giao diện Xác thực Web
@@ -53,7 +55,10 @@ class AuthController extends Controller
             return ApiResponse::error('Tài khoản hoặc mật khẩu không chính xác');
         }
 
+        $token = $this->tokenService->createToken($user, $user->role ?? 'customer');
+
         session([
+            'auth_token' => $token,
             'user_id' => $user->id,
             'user_name' => $user->fullname,
             'user_email' => $user->email,
@@ -62,7 +67,16 @@ class AuthController extends Controller
             'user_role' => $user->role,
         ]);
 
-        return ApiResponse::success('Đăng nhập thành công!', extra: ['role' => $user->role]);
+        return ApiResponse::success('Đăng nhập thành công!', extra: [
+            'token' => $token,
+            'role' => $user->role,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->fullname ?: $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
+        ]);
     }
 
     public function ApiDangKy(Request $request): JsonResponse
@@ -95,7 +109,10 @@ class AuthController extends Controller
 
         $user = $this->userService->DangKy(compact('fullname', 'phone', 'email', 'address', 'password'));
 
+        $token = $this->tokenService->createToken($user, 'customer');
+
         session([
+            'auth_token' => $token,
             'user_id' => $user->id,
             'user_name' => $fullname,
             'user_email' => $email,
@@ -104,7 +121,16 @@ class AuthController extends Controller
             'user_role' => 'customer',
         ]);
 
-        return ApiResponse::success('Đăng ký tài khoản thành công!', extra: ['role' => 'customer']);
+        return ApiResponse::success('Đăng ký tài khoản thành công!', extra: [
+            'token' => $token,
+            'role' => 'customer',
+            'user' => [
+                'id' => $user->id,
+                'name' => $fullname,
+                'email' => $email,
+                'role' => 'customer',
+            ],
+        ]);
     }
 
     public function ApiDangXuat(): JsonResponse

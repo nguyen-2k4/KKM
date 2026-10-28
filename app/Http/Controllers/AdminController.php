@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateCustomerRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Services\AdminService;
 use App\Services\BlogService;
+use App\Services\Security\TokenSecurityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,17 +21,18 @@ class AdminController extends Controller
         private OrderManagementInterface $orderService,
         private AdminService $adminService,
         private BlogService $blogService,
+        private TokenSecurityService $tokenService,
     ) {}
 
     // #region Giao diện Quản trị & Điều hướng Admin
     public function QuanLyAdmin(Request $request): View|RedirectResponse
     {
         if ($request->query('action') === 'logout') {
-            $request->session()->forget(['admin_id', 'admin_name']);
+            $request->session()->forget(['admin_token', 'admin_id', 'admin_name', 'admin_role']);
             return redirect()->route('admin');
         }
 
-        if (!$request->session()->has('admin_id')) {
+        if (!$this->tokenService->isAdmin($request)) {
             return view('shop.admin', ['authenticated' => false]);
         }
 
@@ -64,7 +66,7 @@ class AdminController extends Controller
             return $this->DangNhapAdmin($request);
         }
 
-        abort_unless($request->session()->has('admin_id'), 403);
+        abort_unless($this->tokenService->isAdmin($request), 403, 'Từ chối quyền truy cập: Bạn không có quyền quản trị viên');
 
         return match ($action) {
             'customer_create' => $this->ThemKhachHang(app(StoreCustomerRequest::class)),
@@ -85,7 +87,16 @@ class AdminController extends Controller
         if (!$user) {
             return back()->with('error', 'Email hoặc mật khẩu admin không chính xác.');
         }
-        $request->session()->put(['admin_id' => $user->id, 'admin_name' => $user->fullname ?: $user->name]);
+
+        $token = $this->tokenService->createToken($user, 'admin');
+
+        $request->session()->put([
+            'admin_token' => $token,
+            'admin_id' => $user->id,
+            'admin_name' => $user->fullname ?: $user->name,
+            'admin_role' => 'admin',
+        ]);
+
         return redirect()->route('admin');
     }
     // #endregion

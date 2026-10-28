@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Contracts\OrderManagementInterface;
 use App\Http\Responses\ApiResponse;
+use App\Services\Security\TokenSecurityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -14,6 +15,7 @@ class OrderController extends Controller
 {
     public function __construct(
         private OrderManagementInterface $orderService,
+        private TokenSecurityService $tokenService,
     ) {}
 
     // #region Giao diện Đơn hàng & Thanh toán Web
@@ -30,7 +32,8 @@ class OrderController extends Controller
      */
     public function LichSuDonHang(Request $request): View
     {
-        if (!$request->session()->has('user_id')) {
+        $auth = $this->tokenService->resolveAuthenticatedUser($request);
+        if (!$auth) {
             return view('shop.orders', [
                 'authenticated' => false,
                 'orders' => collect(),
@@ -38,7 +41,7 @@ class OrderController extends Controller
             ]);
         }
 
-        $orders = $this->orderService->XemLichSuDonHang((int) $request->session()->get('user_id'));
+        $orders = $this->orderService->XemLichSuDonHang((int) $auth->id);
         $items = $orders->mapWithKeys(fn ($order) => [$order->id => $order->items]);
 
         return view('shop.orders', [
@@ -69,8 +72,11 @@ class OrderController extends Controller
             return ApiResponse::error('Vui lòng cung cấp đủ thông tin');
         }
 
+        $auth = $this->tokenService->resolveAuthenticatedUser($request);
+        $userId = $auth ? (int) $auth->id : ($request->session()->has('user_id') ? (int) $request->session()->get('user_id') : null);
+
         try {
-            $orderData = $this->orderService->DatHang($request->all(), session('user_id'));
+            $orderData = $this->orderService->DatHang($request->all(), $userId);
         } catch (HttpException $e) {
             return ApiResponse::error($e->getMessage(), $e->getStatusCode());
         }
@@ -78,18 +84,28 @@ class OrderController extends Controller
         return ApiResponse::success('Đặt hàng thành công!', extra: $orderData);
     }
 
+    /**
+     * XemLichSuDonHang (API bảo mật: Chặn đứng rò rỉ đơn hàng & IDOR)
+     */
     public function XemLichSuDonHang(Request $request): JsonResponse
     {
-        $userId = session('user_id');
-        $q = trim((string) $request->query('q'));
+        $auth = $this->tokenService->resolveAuthenticatedUser($request);
+        $q = trim((string) $request->query('q', $request->input('q', '')));
 
-        if (!$userId && empty($q)) {
-            return ApiResponse::error('Vui lòng đăng nhập để xem lịch sử mua hàng', 401, []);
+        // 1. Trường hợp Khách hàng đã đăng nhập (Có Token hoặc Session): Chỉ xem đơn của chính mình
+        if ($auth) {
+            $orders = $this->orderService->XemLichSuDonHang((int) $auth->id, $q);
+            return ApiResponse::success(data: $orders);
         }
 
-        $orders = $this->orderService->XemLichSuDonHang($userId ? (int) $userId : null, $q);
+        // 2. Trường hợp Khách vãng lai: Bắt buộc phải có cả Mã đơn VÀ Số điện thoại đặt hàng
+        $phone = trim((string) $request->query('phone', $request->input('phone', '')));
+        if (!empty($q) && !empty($phone)) {
+            $orders = $this->orderService->TraCuuDonHangKhachHang($q, $phone);
+            return ApiResponse::success(data: $orders);
+        }
 
-        return ApiResponse::success(data: $orders);
+        return ApiResponse::error('Vui lòng đăng nhập hoặc cung cấp cả Mã đơn hàng và Số điện thoại đặt hàng để tra cứu', 401, []);
     }
     // #endregion
 }
