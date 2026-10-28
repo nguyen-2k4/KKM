@@ -12,10 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->validateCsrfTokens(except: ['api.php']);
+        $middleware->validateCsrfTokens(except: ['api', 'api/*', 'api*']);
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\RequireAdminRole::class,
+            'throttle.api' => \App\Http\Middleware\RateLimitApi::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api*') || $request->expectsJson(),
         );
     })->create();

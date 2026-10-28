@@ -16,7 +16,7 @@ class AuthenticationTest extends TestCase
      */
     public function test_dang_ky_tai_khoan_moi_hop_le(): void
     {
-        $response = $this->post('/api.php?action=register', [
+        $response = $this->post('/api?action=register', [
             'fullname' => 'Nguyen Van Test',
             'phone' => '0901234567',
             'email' => 'test@example.com',
@@ -57,7 +57,7 @@ class AuthenticationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->post('/api.php?action=register', [
+        $response = $this->post('/api?action=register', [
             'fullname' => 'New User',
             'phone' => '0909999999',
             'email' => 'new@example.com',
@@ -77,7 +77,7 @@ class AuthenticationTest extends TestCase
      */
     public function test_dang_ky_thieu_thong_tin(): void
     {
-        $response = $this->post('/api.php?action=register', [
+        $response = $this->post('/api?action=register', [
             'fullname' => '',
             'phone' => '',
             'email' => '',
@@ -108,7 +108,7 @@ class AuthenticationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->post('/api.php?action=login', [
+        $response = $this->post('/api?action=login', [
             'email_or_phone' => 'login@example.com',
             'password' => 'password123',
         ]);
@@ -139,7 +139,7 @@ class AuthenticationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->post('/api.php?action=login', [
+        $response = $this->post('/api?action=login', [
             'email_or_phone' => 'wrongpass@example.com',
             'password' => 'wrong-password',
         ]);
@@ -178,7 +178,7 @@ class AuthenticationTest extends TestCase
      */
     public function test_dang_ky_email_khong_hop_le(): void
     {
-        $response = $this->post('/api.php?action=register', [
+        $response = $this->post('/api?action=register', [
             'fullname' => 'Nguyen Van Test',
             'phone' => '0901234567',
             'email' => 'invalid-email-format',
@@ -198,7 +198,7 @@ class AuthenticationTest extends TestCase
      */
     public function test_dang_ky_mat_khau_ngan(): void
     {
-        $response = $this->post('/api.php?action=register', [
+        $response = $this->post('/api?action=register', [
             'fullname' => 'Nguyen Van Test',
             'phone' => '0901234567',
             'email' => 'valid@example.com',
@@ -218,7 +218,7 @@ class AuthenticationTest extends TestCase
      */
     public function test_dang_nhap_user_khong_ton_tai(): void
     {
-        $response = $this->post('/api.php?action=login', [
+        $response = $this->post('/api?action=login', [
             'email_or_phone' => 'notfound@example.com',
             'password' => 'somepassword',
         ]);
@@ -241,7 +241,7 @@ class AuthenticationTest extends TestCase
             'user_role' => 'customer',
         ]);
 
-        $response = $this->get('/api.php?action=logout');
+        $response = $this->get('/api?action=logout');
 
         $response->assertStatus(200);
         $response->assertJson([

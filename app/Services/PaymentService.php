@@ -8,6 +8,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PaymentService
 {
+    // #region Kiểm tra & Tra cứu Thanh toán SePay
     public function KiemTraThanhToan(int $orderId): array
     {
         $order = Order::find($orderId);
@@ -46,7 +47,9 @@ class PaymentService
 
         return ['paid' => false];
     }
+    // #endregion
 
+    // #region Xử lý Webhook SePay
     public function XuLyWebhookSePay(?string $authorization, ?string $token, string $content, float $amount): array
     {
         if (!$authorization || !preg_match('/Bearer\s+(.*)$/i', $authorization, $matches) || $matches[1] !== $token) {
@@ -67,4 +70,5 @@ class PaymentService
         $order->update(['status' => 'Completed']);
         return ['message' => 'Order marked as paid'];
     }
+    // #endregion
 }

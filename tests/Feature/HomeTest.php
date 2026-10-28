@@ -27,7 +27,7 @@ class HomeTest extends TestCase
      */
     public function test_quick_search_voi_tu_khoa_cream(): void
     {
-        $response = $this->get('/products.php?q=cream');
+        $response = $this->get('/products?q=cream');
 
         $response->assertStatus(200);
     }

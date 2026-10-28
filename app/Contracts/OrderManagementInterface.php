@@ -10,6 +10,8 @@ interface OrderManagementInterface
 
     public function XemLichSuDonHang(?int $userId, string $search = ''): Collection;
 
+    public function TraCuuDonHangKhachHang(string $orderIdOrCode, string $phone): Collection;
+
     public function CapNhatTrangThaiDonHang(int $orderId, string $status): int;
 
     public function XoaDonHang(int $orderId): int;

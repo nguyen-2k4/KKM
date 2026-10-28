@@ -19,7 +19,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "chmod -R 777 storage bootstrap/cache && if [ ! -f .env ]; then cp .env.example .env; fi && rm -f bootstrap/cache/*.php && if [ ! -f vendor/autoload.php ]; then composer install --no-interaction --prefer-dist; fi && php artisan key:generate --force && php artisan migrate --force && php-fpm"
+    command: sh -c "chmod -R 777 storage bootstrap/cache && if [ ! -f .env ]; then cp .env.example .env; fi && rm -f bootstrap/cache/*.php && if [ ! -f vendor/autoload.php ]; then composer install --no-interaction --prefer-dist; fi && php artisan key:generate --force && php artisan migrate --force && php artisan db:seed --force && php-fpm"
 
   nginx:
     image: nginx:alpine

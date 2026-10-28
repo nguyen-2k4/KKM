@@ -8,6 +8,15 @@ use Illuminate\Support\Collection;
 
 class AdminService
 {
+    // #region Thống kê & Tổng quan Quản trị
+    /**
+     * Tổng quan báo cáo & danh sách quản trị
+     *
+     * @param string $customerSearch
+     * @param string $orderSearch
+     * @param string $orderStatus
+     * @return array
+     */
     public function TongQuan(string $customerSearch = '', string $orderSearch = '', string $orderStatus = ''): array
     {
         $usersQuery = User::where('role', '!=', 'admin')
@@ -45,10 +54,12 @@ class AdminService
         });
 
         $items = $orders->mapWithKeys(function ($order) {
-            return [$order->id => $order->items->map(function ($item) {
-                $item->product_name = $item->product?->name;
-                return $item;
-            })];
+            return [
+                $order->id => $order->items->map(function ($item) {
+                    $item->product_name = $item->product?->name;
+                    return $item;
+                })
+            ];
         });
 
         return [
@@ -62,4 +73,5 @@ class AdminService
             ],
         ];
     }
+    // #endregion
 }

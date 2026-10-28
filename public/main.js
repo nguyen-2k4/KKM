@@ -38,26 +38,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const close = document.getElementById('search-overlay-close');
     const overlay = document.getElementById('search-overlay-box');
     const input = document.getElementById('search-overlay-input');
+    const siteSearch = document.getElementById('site-search');
 
-    if (!trigger || !overlay || !close || !input) return;
-
-    trigger.addEventListener('click', () => {
-      overlay.classList.add('active');
-      setTimeout(() => input.focus(), 300);
-    });
-
-    close.addEventListener('click', () => {
-      overlay.classList.remove('active');
-    });
-
-    input.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        const query = input.value.trim();
-        if (query) {
-          window.location.href = `products.php?q=${encodeURIComponent(query)}`;
-        }
+    const handleSearch = (q) => {
+      const query = (q || '').trim();
+      if (query) {
+        window.location.href = `/products?q=${encodeURIComponent(query)}`;
       }
-    });
+    };
+
+    if (siteSearch) {
+      siteSearch.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          handleSearch(siteSearch.value);
+        }
+      });
+    }
+
+    if (trigger) {
+      trigger.addEventListener('click', () => {
+        if (siteSearch && siteSearch.value.trim()) {
+          handleSearch(siteSearch.value);
+        } else if (overlay && input) {
+          overlay.classList.add('active');
+          setTimeout(() => input.focus(), 300);
+        }
+      });
+    }
+
+    if (close && overlay) {
+      close.addEventListener('click', () => {
+        overlay.classList.remove('active');
+      });
+    }
+
+    if (input) {
+      input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          handleSearch(input.value);
+        }
+      });
+    }
   }
 
   function initCartDrawer() {
@@ -231,17 +252,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (badge) badge.textContent = totalCount;
 
     const drawerList = document.getElementById('cart-drawer-list');
+    const drawerSubtotal = document.getElementById('cart-drawer-subtotal');
     const drawerTotal = document.getElementById('cart-drawer-total-price');
 
-    if (drawerList && drawerTotal) {
+    if (drawerList) {
       if (cart.length === 0) {
         drawerList.innerHTML = `
-          <div class="empty-cart-message" style="text-align:center; padding: 40px 0; color: var(--text-muted);">
-            <i class="fa-solid fa-basket-shopping" style="font-size: 40px; margin-bottom: 15px; display:block;"></i>
-            Giỏ hàng đang trống!
+          <div style="text-align:center; padding: 48px 0; color: var(--muted);">
+            <i class="fa-solid fa-bag-shopping" style="font-size: 42px; margin-bottom: 16px; color: var(--olive); display:block;"></i>
+            <p style="font-size:15px">Giỏ hàng đang trống. Hãy chọn món đồ bạn yêu thích!</p>
           </div>
         `;
-        drawerTotal.textContent = '0đ';
+        if (drawerSubtotal) drawerSubtotal.textContent = '0 ₫';
+        if (drawerTotal) drawerTotal.textContent = '0 ₫';
       } else {
         let listHtml = '';
         let totalPrice = 0;
@@ -251,28 +274,25 @@ document.addEventListener('DOMContentLoaded', () => {
           totalPrice += itemTotal;
 
           listHtml += `
-            <div class="cart-item">
-              <div class="cart-item-img" style="width:50px; height:50px; flex-shrink:0; overflow:hidden; border-radius:6px; display:flex; align-items:center; justify-content:center;">
-                ${item.image ? `<img src="images/${item.image}" alt="${item.name}" style="width:100%; height:100%; object-fit:cover; display:block;">` : `<i class="fa-solid fa-bottle-droplet" style="color: var(--primary-color); font-size:24px;"></i>`}
-              </div>
-              <div class="cart-item-info">
-                <h4 class="cart-item-name">${item.name}</h4>
-                <div class="cart-item-price">${formatMoney(item.price)}đ</div>
-                <div class="cart-item-qty">
-                  <button class="qty-btn" onclick="adjustCartQty(${item.id}, -1)">-</button>
-                  <span style="font-weight:600;">${item.quantity}</span>
-                  <button class="qty-btn" onclick="adjustCartQty(${item.id}, 1)">+</button>
+            <div class="kkm-drawer-item">
+              <img class="kkm-drawer-item-img" src="${item.image ? (item.image.startsWith('http') ? item.image : '/images/' + item.image) : '/images/kkm_prod_1.jpg'}" alt="${item.name}">
+              <div class="kkm-drawer-item-info">
+                <div class="kkm-drawer-item-name" title="${item.name}">${item.name}</div>
+                <div class="kkm-drawer-item-price">${formatMoney(item.price)} ₫</div>
+                <div class="kkm-drawer-qty-row">
+                  <button type="button" class="kkm-qty-btn" onclick="adjustCartQty(${item.id}, -1)">&minus;</button>
+                  <span class="kkm-qty-val">${item.quantity}</span>
+                  <button type="button" class="kkm-qty-btn" onclick="adjustCartQty(${item.id}, 1)">&plus;</button>
+                  <button type="button" class="kkm-drawer-item-del" onclick="removeCartItem(${item.id})">Xóa</button>
                 </div>
               </div>
-              <button class="cart-item-remove" onclick="removeCartItem(${item.id})">
-                <i class="fa-solid fa-trash-can"></i>
-              </button>
             </div>
           `;
         });
 
         drawerList.innerHTML = listHtml;
-        drawerTotal.textContent = formatMoney(totalPrice) + 'đ';
+        if (drawerSubtotal) drawerSubtotal.textContent = formatMoney(totalPrice) + ' ₫';
+        if (drawerTotal) drawerTotal.textContent = formatMoney(totalPrice) + ' ₫';
       }
     }
   }
@@ -383,19 +403,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  let toastTimer;
   function showToast(message) {
+    const toast = document.getElementById('toast');
+    if (toast) {
+      toast.innerHTML = `<i class="fa-solid fa-circle-check" style="margin-right:8px; color:#c9dcaf;"></i> <span>${message}</span>`;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2800);
+      return;
+    }
+
     const container = document.getElementById('toast-notifications');
     if (!container) return;
 
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--accent-color);"></i> <span>${message}</span>`;
+    const toastEl = document.createElement('div');
+    toastEl.className = 'toast';
+    toastEl.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--accent-color);"></i> <span>${message}</span>`;
 
-    container.appendChild(toast);
+    container.appendChild(toastEl);
 
     setTimeout(() => {
-      toast.style.animation = 'fadeIn 0.3s reverse';
-      setTimeout(() => toast.remove(), 300);
+      toastEl.style.animation = 'fadeIn 0.3s reverse';
+      setTimeout(() => toastEl.remove(), 300);
     }, 3500);
   }
 });

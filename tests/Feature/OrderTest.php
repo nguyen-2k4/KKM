@@ -22,7 +22,7 @@ class OrderTest extends TestCase
             'price' => 150000,
         ]);
 
-        $response = $this->post('/api.php?action=checkout', [
+        $response = $this->post('/api?action=checkout', [
             'name' => 'Nguyen Van Test',
             'phone' => '0901234567',
             'email' => 'order@example.com',
@@ -70,7 +70,7 @@ class OrderTest extends TestCase
      */
     public function test_dat_hang_khi_gio_rong_hoac_thieu_thong_tin(): void
     {
-        $response = $this->post('/api.php?action=checkout', [
+        $response = $this->post('/api?action=checkout', [
             'name' => '',
             'phone' => '',
             'address' => '',
@@ -104,7 +104,7 @@ class OrderTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $response = $this->get('/api.php?action=order_history&q=0901234567');
+        $response = $this->get('/api?action=order_history&q=0901234567');
 
         $response->assertStatus(200);
 
@@ -138,7 +138,7 @@ class OrderTest extends TestCase
         ]);
 
         $response = $this->get(
-            '/api.php?action=order_history&q=' . urlencode('#' . $orderId)
+            '/api?action=order_history&q=' . urlencode('#' . $orderId)
         );
 
         $response->assertStatus(200);
@@ -183,12 +183,12 @@ class OrderTest extends TestCase
         ];
 
         // First checkout request
-        $response1 = $this->post('/api.php?action=checkout', $payload);
+        $response1 = $this->post('/api?action=checkout', $payload);
         $response1->assertStatus(200);
         $orderId1 = $response1->json('order_id');
 
         // Second checkout request with the same idempotency key
-        $response2 = $this->post('/api.php?action=checkout', $payload);
+        $response2 = $this->post('/api?action=checkout', $payload);
         $response2->assertStatus(200);
         $orderId2 = $response2->json('order_id');
 
@@ -221,7 +221,7 @@ class OrderTest extends TestCase
             'amountIn' => 300000,
         ];
 
-        $response = $this->post('/api.php?action=sepay_webhook', $payload, [
+        $response = $this->post('/api?action=sepay_webhook', $payload, [
             'Authorization' => "Bearer {$token}",
         ]);
 
@@ -241,7 +241,7 @@ class OrderTest extends TestCase
      */
     public function test_sepay_webhook_unauthorized(): void
     {
-        $response = $this->post('/api.php?action=sepay_webhook', [], [
+        $response = $this->post('/api?action=sepay_webhook', [], [
             'Authorization' => 'Bearer wrong_token',
         ]);
 
@@ -264,7 +264,7 @@ class OrderTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $response = $this->get('/api.php?action=check_payment&order_id=' . $orderId);
+        $response = $this->get('/api?action=check_payment&order_id=' . $orderId);
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 'success',
@@ -277,7 +277,7 @@ class OrderTest extends TestCase
      */
     public function test_kiem_tra_thanh_toan_order_khong_ton_tai(): void
     {
-        $response = $this->get('/api.php?action=check_payment&order_id=99999');
+        $response = $this->get('/api?action=check_payment&order_id=99999');
         $response->assertStatus(404);
         $response->assertJson([
             'status' => 'error',
@@ -302,13 +302,13 @@ class OrderTest extends TestCase
         ]);
 
         // Search by email
-        $response = $this->get('/api.php?action=order_history&q=special@example.com');
+        $response = $this->get('/api?action=order_history&q=special@example.com');
         $response->assertStatus(200);
         $this->assertCount(1, $response->json('data'));
         $this->assertEquals('Nguyen Van SpecialName', $response->json('data.0.customer_name'));
 
         // Search by shipping code
-        $response2 = $this->get('/api.php?action=order_history&q=KKM77777777VN');
+        $response2 = $this->get('/api?action=order_history&q=KKM77777777VN');
         $response2->assertStatus(200);
         $this->assertCount(1, $response2->json('data'));
     }
@@ -318,7 +318,7 @@ class OrderTest extends TestCase
      */
     public function test_order_history_chua_dang_nhap_khong_tu_khoa(): void
     {
-        $response = $this->get('/api.php?action=order_history');
+        $response = $this->get('/api?action=order_history');
         $response->assertStatus(401);
         $response->assertJson([
             'status' => 'error',
@@ -331,7 +331,7 @@ class OrderTest extends TestCase
      */
     public function test_trang_lich_su_mua_hang_chua_dang_nhap(): void
     {
-        $response = $this->get('/order_history.php');
+        $response = $this->get('/order_history');
         $response->assertStatus(200);
         $response->assertViewIs('shop.orders');
         $response->assertViewHas('authenticated', false);
@@ -345,7 +345,7 @@ class OrderTest extends TestCase
         $response = $this->withSession([
             'user_id' => 1,
             'user_name' => 'Customer',
-        ])->get('/order_history.php');
+        ])->get('/order_history');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.orders');

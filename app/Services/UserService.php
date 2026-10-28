@@ -8,11 +8,12 @@ use Illuminate\Support\Facades\Hash;
 
 class UserService implements CustomerManagementInterface
 {
+    // #region Xác thực & Quản lý Tài khoản Khách hàng
     public function DangNhap(string $emailOrPhone, string $password): ?User
     {
         $user = User::where('email', $emailOrPhone)->orWhere('phone', $emailOrPhone)->first();
 
-        return $user && Hash::check($password, $user->password) ? $user : null;
+        return $user && $this->KiemTraMatKhau($user, $password) ? $user : null;
     }
 
     public function DangKy(array $data): User
@@ -39,9 +40,34 @@ class UserService implements CustomerManagementInterface
     {
         $user = User::where('email', $email)->where('role', 'admin')->first();
 
-        return $user && Hash::check($password, $user->password) ? $user : null;
+        return $user && $this->KiemTraMatKhau($user, $password) ? $user : null;
     }
 
+    private function KiemTraMatKhau(User $user, string $password): bool
+    {
+        if (empty($user->password)) {
+            return false;
+        }
+
+        try {
+            if (Hash::check($password, $user->password)) {
+                return true;
+            }
+        } catch (\RuntimeException $e) {
+            // Không phải thuật toán Bcrypt hợp lệ (dữ liệu legacy / chuỗi lạ)
+        }
+
+        // Tự động tương thích nếu mật khẩu cũ là plain-text hoặc MD5 và nâng cấp lên Bcrypt
+        if ($user->password === $password || $user->password === md5($password)) {
+            $user->update(['password' => Hash::make($password)]);
+            return true;
+        }
+
+        return false;
+    }
+    // #endregion
+
+    // #region Quản trị Khách hàng (Admin CRUD)
     public function ThemKhachHang(array $data): User
     {
         return User::forceCreate([
@@ -80,4 +106,5 @@ class UserService implements CustomerManagementInterface
     {
         return User::where('id', $customerId)->where('role', '!=', 'admin')->delete() > 0;
     }
+    // #endregion
 }

@@ -35,14 +35,14 @@ class AdminTest extends TestCase
     {
         $this->createAdmin();
 
-        $response = $this->post('/admin.php', [
+        $response = $this->post('/admin', [
             'action' => 'login',
             'email' => 'admin@test.vn',
             'password' => 'admin123',
         ]);
 
         $response->assertStatus(302);
-        $response->assertRedirect('/admin.php');
+        $response->assertRedirect('/admin');
 
         $this->assertNotNull(session('admin_id'));
         $this->assertEquals('Administrator', session('admin_name'));
@@ -80,7 +80,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->get('/admin.php');
+        ])->get('/admin');
 
         $response->assertStatus(200);
         $response->assertViewIs('shop.admin');
@@ -104,7 +104,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'customer_create',
             'fullname' => 'Customer Test',
             'email' => 'customer@test.vn',
@@ -129,7 +129,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'customer_update',
             'customer_id' => $customerId,
             'fullname' => 'Customer Updated',
@@ -150,7 +150,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'customer_delete',
             'customer_id' => $customerId,
         ]);
@@ -183,7 +183,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'status',
             'order_id' => $orderId,
             'status' => 'Completed',
@@ -205,10 +205,10 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->get('/admin.php?action=logout');
+        ])->get('/admin?action=logout');
 
         $response->assertStatus(302);
-        $response->assertRedirect('/admin.php');
+        $response->assertRedirect('/admin');
         $this->assertNull(session('admin_id'));
     }
 
@@ -217,7 +217,7 @@ class AdminTest extends TestCase
      */
     public function test_truy_cap_admin_chua_dang_nhap(): void
     {
-        $response = $this->get('/admin.php');
+        $response = $this->get('/admin');
         $response->assertStatus(200);
         $response->assertViewIs('shop.admin');
         $response->assertViewHas('authenticated', false);
@@ -228,7 +228,7 @@ class AdminTest extends TestCase
      */
     public function test_thao_tac_admin_chua_dang_nhap_bi_chan(): void
     {
-        $response = $this->post('/admin.php', [
+        $response = $this->post('/admin', [
             'action' => 'status',
             'order_id' => 1,
             'status' => 'Completed',
@@ -255,7 +255,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'customer_create',
             'fullname' => 'New Customer',
             'email' => 'duplicate@test.vn',
@@ -296,7 +296,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'customer_update',
             'customer_id' => $user1,
             'fullname' => 'User One Updated',
@@ -329,7 +329,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'delete',
             'order_id' => $orderId,
         ]);
@@ -350,7 +350,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->post('/admin.php', [
+        ])->post('/admin', [
             'action' => 'status',
             'order_id' => 1,
             'status' => 'InvalidStatus',
@@ -393,7 +393,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->get('/admin.php?order_status=Completed');
+        ])->get('/admin?order_status=Completed');
 
         $response->assertStatus(200);
         $response->assertSee('Completed Customer');
@@ -433,7 +433,7 @@ class AdminTest extends TestCase
         $response = $this->withSession([
             'admin_id' => 1,
             'admin_name' => 'Administrator',
-        ])->get('/admin.php?order_search=FindMe');
+        ])->get('/admin?order_search=FindMe');
 
         $response->assertStatus(200);
         $response->assertSee('Special FindMe');

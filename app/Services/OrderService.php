@@ -18,6 +18,7 @@ class OrderService implements OrderManagementInterface
         $this->paymentResolver = $paymentResolver ?? new PaymentGatewayResolver();
     }
 
+    // #region Xử lý Đặt hàng & Mua hàng
     public function DatHang(array $data, ?int $userId): array
     {
         $idempotencyKey = $data['idempotency_key'] ?? null;
@@ -74,23 +75,73 @@ class OrderService implements OrderManagementInterface
             return $orderInfo;
         });
     }
+    // #endregion
 
+    // #region Quản lý & Lịch sử Đơn hàng
+    /**
+     * Xem lịch sử đơn hàng của người dùng đã xác thực (Bảo mật: chỉ xem đơn của chính mình)
+     *
+     * @param ?int $userId
+     * @param string $search
+     * @return Collection
+     */
     public function XemLichSuDonHang(?int $userId, string $search = ''): Collection
     {
-        $query = Order::query()->with(['items.product']);
-        if ($userId) {
-            $query->where('user_id', $userId);
+        if (!$userId) {
+            return collect();
         }
-        if ($search) {
+
+        $query = Order::query()->with(['items.product'])
+            ->where('user_id', $userId);
+
+        if ($search !== '') {
             $query->where(function ($builder) use ($search) {
-                $builder->where('id', (int) ltrim($search, '#'))
-                    ->orWhere('customer_phone', $search)
-                    ->orWhere('customer_email', $search)
-                    ->orWhere('shipping_code', $search);
+                $cleanId = (int) ltrim($search, '#');
+                if ($cleanId > 0) {
+                    $builder->where('id', $cleanId);
+                }
+                $builder->orWhere('shipping_code', 'LIKE', "%{$search}%")
+                    ->orWhere('customer_phone', 'LIKE', "%{$search}%");
             });
         }
 
         $orders = $query->orderByDesc('id')->get();
+        $this->attachProductDetails($orders);
+
+        return $orders;
+    }
+
+    /**
+     * Tra cứu đơn hàng an toàn cho khách vãng lai: Bắt buộc khớp cả Mã đơn hàng VÀ Số điện thoại đặt hàng
+     */
+    public function TraCuuDonHangKhachHang(string $orderIdOrCode, string $phone): Collection
+    {
+        $orderIdOrCode = trim($orderIdOrCode);
+        $phone = trim($phone);
+
+        if (empty($orderIdOrCode) || empty($phone)) {
+            return collect();
+        }
+
+        $cleanId = (int) ltrim($orderIdOrCode, '#');
+
+        $query = Order::query()->with(['items.product'])
+            ->where('customer_phone', $phone)
+            ->where(function ($builder) use ($cleanId, $orderIdOrCode) {
+                if ($cleanId > 0) {
+                    $builder->where('id', $cleanId);
+                }
+                $builder->orWhere('shipping_code', $orderIdOrCode);
+            });
+
+        $orders = $query->orderByDesc('id')->get();
+        $this->attachProductDetails($orders);
+
+        return $orders;
+    }
+
+    private function attachProductDetails(Collection $orders): void
+    {
         $orders->each(function ($order) {
             $order->items->each(function ($item) {
                 $item->product_name = $item->product?->name;
@@ -98,8 +149,6 @@ class OrderService implements OrderManagementInterface
                 $item->product_brand = $item->product?->brand;
             });
         });
-
-        return $orders;
     }
 
     public function CapNhatTrangThaiDonHang(int $orderId, string $status): int
@@ -111,7 +160,9 @@ class OrderService implements OrderManagementInterface
     {
         return Order::where('id', $orderId)->delete();
     }
+    // #endregion
 
+    // #region Helper Đơn hàng
     private function ThongTinDatHang(Order $order): array
     {
         return [
@@ -124,5 +175,6 @@ class OrderService implements OrderManagementInterface
             'payment_method' => $order->payment_method,
         ];
     }
+    // #endregion
 }
 

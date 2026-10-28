@@ -1,0 +1,407 @@
+export const sampleBlogPosts = [
+  {
+    title: 'Top 5 Siêu Phẩm Skincare Hàn Quốc Mới Ra Mắt Bạn Nhất Định Phải Thử Trong Năm 2026',
+    slug: 'top-5-sieu-pham-skincare-han-quoc-moi-ra-mat-2026',
+    excerpt: 'Khám phá làn sóng làm đẹp công nghệ mới từ Hàn Quốc năm 2026 với những đột phá về Ceramide thế hệ mới, tinh chất hoa hồng tái tạo da và kem chống nắng lai dưỡng chất.',
+    thumbnail: 'kkm_prod_1.jpg',
+    category: 'Sản Phẩm Mới',
+    author: 'Minh Anh - KKM Beauty Specialist',
+    author_avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    read_time: '6 phút đọc',
+    views: 1420,
+    is_featured: true,
+    published_at: new Date('2026-03-15T09:00:00Z'),
+    content: `
+      <p class="blog-lead">Năm 2026 đánh dấu bước chuyển mình mạnh mẽ của ngành công nghiệp mỹ phẩm Hàn Quốc (K-Beauty) khi chuyển dần từ việc dưỡng ẩm bề mặt sang tái cấu trúc tầng sâu cho hàng rào sinh học của da. Nếu bạn đang tìm kiếm những sản phẩm đột phá để nâng cấp chu trình dưỡng da của mình, dưới đây là danh sách 5 cực phẩm vừa đổ bộ không thể bỏ lỡ!</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_1.jpg" alt="Kem Dưỡng Ẩm Chuyên Sâu Wecure Moisture Cream" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Siêu phẩm phục hồi màng ẩm Wecure Moisture Cream 50ml vừa ra mắt với công thức nano kép.</span>
+      </div>
+
+      <h2>1. Wecure Moisture Cream: Đỉnh cao phục hồi hàng rào màng tế bào</h2>
+      <p>Được vinh danh tại bảng xếp hạng sắc đẹp uy tín Seoul Beauty Awards đầu năm nay, <strong>Wecure Moisture Cream</strong> mang tới công nghệ vi bọc Ceramide NP tinh khiết kết hợp cùng chiết xuất rau má đảo Jeju. Kết cấu kem mướt nhẹ như đám mây nhưng lại có khả năng duy trì độ ẩm vượt trội suốt 48 giờ liên tục.</p>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_1_1.jpg" alt="Chất kem Wecure thẩm thấu nhanh" class="blog-img">
+              <p class="img-subtext">Chất kem ngậm nước lướt êm ái trên da, tan chảy ngay tức thì mà không gây nhờn rít.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_1_2.jpg" alt="Hiệu ứng căng bóng sau khi thoa" class="blog-img">
+              <p class="img-subtext">Làn da như được tưới một lớp suối khoáng tươi mát, lập tức căng bóng rạng ngời.</p>
+          </div>
+      </div>
+
+      <div class="blog-product-callout">
+          <div class="callout-image">
+              <img src="/images/kkm_prod_1.jpg" alt="Wecure Moisture Cream">
+          </div>
+          <div class="callout-info">
+              <span class="callout-badge"><i class="fa-solid fa-fire"></i> Best Seller Mới</span>
+              <h4>Kem Dưỡng Ẩm Chuyên Sâu Wecure Moisture Cream 50ml</h4>
+              <p>Cấp ẩm tầng sâu, phục hồi da nhạy cảm, giảm bong tróc và kích ứng ngay sau 3 ngày.</p>
+              <div class="callout-bottom">
+                  <span class="price">450.000đ <del>520.000đ</del></span>
+                  <a href="/product?id=1" class="callout-btn"><i class="fa-solid fa-cart-shopping"></i> Mua ngay</a>
+              </div>
+          </div>
+      </div>
+
+      <h2>2. Tinh Chất Pink Rosa Serum: Trẻ hóa sắc diện với cánh hoa hồng đá</h2>
+      <p>Khác biệt hoàn toàn so với các dòng tinh chất thông thường, Pink Rosa kết hợp 5% Niacinamide tinh luyện cùng chiết xuất cánh hoa hồng Damask lên men tự nhiên. Sản phẩm có khả năng ức chế hắc tố Melanin tới 68%, đồng thời gia tăng độ săn chắc và đàn hồi rõ rệt sau 2 tuần.</p>
+
+      <div class="blog-figure">
+          <img src="/images/kkm_prod_2.jpg" alt="Serum Pink Rosa 30ml" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Tinh chất Pink Rosa dạng giọt cô đặc ánh hồng ngọc bích sang trọng.</span>
+      </div>
+
+      <p>Khi thoa lên da, serum tỏa ra hương hoa hồng tự nhiên thuần khiết, giúp thư giãn hệ thần kinh đồng thời xoa dịu các nốt ửng đỏ sau một ngày dài tiếp xúc với khói bụi đô thị và ánh sáng xanh màn hình máy tính.</p>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_2_1.jpg" alt="Cận cảnh kết cấu serum Pink Rosa" class="blog-img">
+              <p class="img-subtext">Mỗi giọt tinh chất chứa hàng triệu phân tử peptide và vitamin E chống oxy hóa.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_2_2.jpg" alt="Trải nghiệm người dùng thực tế" class="blog-img">
+              <p class="img-subtext">Vết thâm mụn mờ đi trông thấy, sắc tố da đồng đều và tươi trẻ hơn hẳn.</p>
+          </div>
+      </div>
+
+      <h2>3. Kem Chống Nắng Phổ Rộng Wecure Daily Sunscreen SPF50+ PA++++</h2>
+      <p>Bảo vệ da là chìa khóa vàng cho chu trình dưỡng nhan. Dòng kem chống nắng mới nhất của Wecure áp dụng màng lọc lai tân tiến, không để lại vệt trắng, không cay mắt và tích hợp màng lọc bụi mịn PM2.5 hiệu quả.</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_10.jpg" alt="Kem chống nắng Wecure Daily Sunscreen" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Thiết kế tuýp thon gọn hiện đại với lớp vỏ chống oxy hóa công nghệ cao.</span>
+      </div>
+
+      <div class="blog-image-grid three-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_10_1.jpg" alt="Chất kem mỏng nhẹ" class="blog-img">
+              <p class="img-subtext">Dạng sữa lỏng thẩm thấu trong 10 giây.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_10_2.jpg" alt="Finish mịn lì tự nhiên" class="blog-img">
+              <p class="img-subtext">Kiềm dầu thông minh 8 tiếng không bết bí.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_10_3.jpg" alt="Kháng nước vượt trội" class="blog-img">
+              <p class="img-subtext">Bền bỉ ngay cả khi đổ mồ hôi hoặc bơi lội.</p>
+          </div>
+      </div>
+
+      <blockquote>
+          "Làn da đẹp không đến từ sự ngẫu nhiên, mà đến từ thấu hiểu và việc lựa chọn đúng dưỡng chất phù hợp với nhịp sinh học của chính bạn."
+      </blockquote>
+
+      <h2>Lời Kết</h2>
+      <p>Những siêu phẩm trên không chỉ mang lại hiệu quả tức thì mà còn nuôi dưỡng nền da khỏe mạnh lâu dài từ gốc. Hãy ghé ngay gian hàng KKM để nhận trọn bộ quà tặng mini và ưu đãi khai xuân hấp dẫn nhé!</p>
+    `,
+  },
+  {
+    title: 'Routine 4 Bước Dưỡng Trắng & Mờ Thâm Nhanh Chóng Cho Da Dầu Mụn Với Tinh Chất Pink Rosa',
+    slug: 'routine-4-buoc-duong-trang-mo-tham-da-dau-mun-pink-rosa',
+    excerpt: 'Chăm sóc làn da sau mụn chưa bao giờ dễ dàng đến thế nếu bạn nắm vững quy trình 4 bước tối giản nhưng hiệu quả tầng sâu với Niacinamide 5% và chiết xuất hoa hồng hữu cơ.',
+    thumbnail: 'kkm_prod_2.jpg',
+    category: 'Bí Quyết Làm Đẹp',
+    author: 'Dr. Kim Ji-won - Cố vấn da liễu KKM',
+    author_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+    read_time: '5 phút đọc',
+    views: 980,
+    is_featured: true,
+    published_at: new Date('2026-03-12T14:30:00Z'),
+    content: `
+      <p class="blog-lead">Da dầu mụn thường xuyên phải đối mặt với tình trạng vết thâm đỏ (PIE) và thâm nâu (PIH) dai dẳng sau mụn. Nhiều bạn vội vàng dùng hoạt chất nồng độ cao khiến da bùng phát mụn trở lại. Routine 4 bước lành tính dưới đây chính là giải pháp an toàn tuyệt đối giúp da sáng mịn không tì vết.</p>
+
+      <div class="blog-figure">
+          <img src="/images/kkm_prod_2.jpg" alt="Serum Pink Rosa chuyên sâu mờ thâm" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Tinh chất Pink Rosa - "Trái tim" của chu trình dưỡng trắng mờ thâm dịu lành.</span>
+      </div>
+
+      <h2>Bước 1: Làm sạch màng sinh học với Sữa Rửa Mặt Tạo Bọt Wecure</h2>
+      <p>Làm sạch là tiền đề sống còn. Sữa rửa mặt Wecure với độ pH chuẩn 5.5 giúp lấy sạch bã nhờn sâu trong lỗ chân lông mà không làm tổn hại đến màng lipid bảo vệ da.</p>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_3.jpg" alt="Sữa rửa mặt tạo bọt Wecure" class="blog-img">
+              <p class="img-subtext">Dạng gel biến hóa thành lớp bọt tơ siêu mịn cuốn trôi bụi bẩn và dầu thừa.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_3_1.jpg" alt="Bọt mịn xốp trên tay" class="blog-img">
+              <p class="img-subtext">Cảm giác sau rửa da mềm ẩm, hoàn toàn không bị căng rát khó chịu.</p>
+          </div>
+      </div>
+
+      <h2>Bước 2: Cân bằng cấp ẩm tầng sâu với Toner HA Đa Phân Tử</h2>
+      <p>Sau khi làm sạch, hãy vỗ ngay một lớp nước thần cân bằng độ ẩm. Lỗ chân lông được ngậm nước sẽ sẵn sàng mở đường cho các dưỡng chất trị thâm tiếp theo hấp thụ tối đa.</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_32.jpg" alt="Toner cấp ẩm phục hồi da" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Nước hoa hồng cấp ẩm sâu giúp cân bằng hệ vi sinh da ngay lập tức.</span>
+      </div>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_32_1.jpg" alt="Kết cấu nước toner lỏng nhẹ" class="blog-img">
+              <p class="img-subtext">Thấm hút tức thì chỉ sau 5 giây vỗ nhẹ bằng lòng bàn tay.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_32_2.jpg" alt="Phương pháp lotion mask" class="blog-img">
+              <p class="img-subtext">Đắp lotion mask 3 phút mỗi tối giúp làm dịu nốt mụn viêm sưng cấp tốc.</p>
+          </div>
+      </div>
+
+      <h2>Bước 3: Tinh chất điều trị thâm Pink Rosa Serum</h2>
+      <p>Nhỏ 3-4 giọt Pink Rosa Serum lên các điểm trán, hai má và cằm. Massage nhẹ nhàng theo chiều xoắn ốc từ trong ra ngoài. Hoạt chất Niacinamide 5% kết hợp cùng Arbutin hữu cơ sẽ nhẹ nhàng phá tan liên kết melanin dưới đáy biểu bì.</p>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_2_1.jpg" alt="Nhỏ giọt serum trực tiếp lên da" class="blog-img">
+              <p class="img-subtext">Giọt tinh chất sánh nhẹ, thẩm thấu tận sâu các tầng biểu bì.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_2_2.jpg" alt="Làn da bóng khỏe sau 14 ngày" class="blog-img">
+              <p class="img-subtext">Vết thâm sạm giảm rõ rệt đến 75% sau 14 ngày sử dụng đều đặn.</p>
+          </div>
+      </div>
+
+      <div class="blog-product-callout">
+          <div class="callout-image">
+              <img src="/images/kkm_prod_2.jpg" alt="Pink Rosa Serum">
+          </div>
+          <div class="callout-info">
+              <span class="callout-badge"><i class="fa-solid fa-star"></i> Đánh Giá 4.9/5</span>
+              <h4>Tinh Chất Phục Hồi Pink Rosa Serum 30ml</h4>
+              <p>Đặc trị vết thâm mụn, dưỡng sáng hồng tự nhiên và tăng cường sinh khí cho làn da mệt mỏi.</p>
+              <div class="callout-bottom">
+                  <span class="price">620.000đ <del>750.000đ</del></span>
+                  <a href="/product?id=2" class="callout-btn"><i class="fa-solid fa-cart-shopping"></i> Mua ngay</a>
+              </div>
+          </div>
+      </div>
+
+      <h2>Bước 4: Khóa ẩm mỏng nhẹ bằng Wecure Cream</h2>
+      <p>Cuối cùng, một lượng kem dưỡng ẩm nhỏ bằng hạt đậu đen sẽ đóng vai trò như chiếc chìa khóa niêm phong toàn bộ dưỡng chất serum lại, ngăn chặn hiện tượng hút ẩm ngược qua đêm.</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_1.jpg" alt="Kem dưỡng khóa ẩm Wecure" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Bước khóa ẩm tối quan trọng giúp duy trì làn da mướt mát tới tận sáng hôm sau.</span>
+      </div>
+    `,
+  },
+  {
+    title: 'Bí Quyết Phục Hồi Hàng Rào Da Căng Bóng "Glass Skin" Cùng Wecure Moisture Cream',
+    slug: 'bi-quyet-phuc-hoi-hang-rao-da-glass-skin-wecure-cream',
+    excerpt: 'Tại sao Wecure Moisture Cream lại liên tục cháy hàng tại Seoul và trở thành kem dưỡng ẩm "quốc dân"? Cùng khám phá bí mật đằng sau hợp chất Ceramide NP và Rau má tinh khiết.',
+    thumbnail: 'kkm_prod_3.jpg',
+    category: 'Sản Phẩm Nên Mua',
+    author: 'Thảo Linh - Skincare Reviewer',
+    author_avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
+    read_time: '7 phút đọc',
+    views: 1750,
+    is_featured: true,
+    published_at: new Date('2026-03-08T16:45:00Z'),
+    content: `
+      <p class="blog-lead">Thuật ngữ "Glass Skin" - làn da trong suốt, bóng mượt và căng tràn sức sống như thủy tinh từ lâu đã là niềm mơ ước của mọi cô gái. Nhưng ít ai biết rằng, mấu chốt của Glass Skin không nằm ở phấn bắt sáng, mà chính là một hàng rào ẩm nguyên vẹn và khỏe mạnh từ bên trong.</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_3.jpg" alt="Bộ dưỡng phục hồi da toàn diện" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Dòng sản phẩm chăm sóc màng ẩm sinh học chuẩn da liễu Hàn Quốc.</span>
+      </div>
+
+      <h2>Dấu hiệu hàng rào bảo vệ da của bạn đang "kêu cứu"</h2>
+      <p>Nếu bạn nhận thấy da thường xuyên có cảm giác châm chích khi thoa kem, bong tróc quanh khóe mũi, đổ dầu nhiều hơn nhưng bên dưới lại khô ráp thì chắc chắn lớp màng acid mantle của bạn đã bị tổn thương nghiêm trọng.</p>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_13.jpg" alt="Dòng kem Wecure phục hồi da thương tổn" class="blog-img">
+              <p class="img-subtext">Wecure phục hồi lớp màng lipid tự nhiên bị hao mòn do thời tiết và hóa chất.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_13_1.jpg" alt="Thử nghiệm đo chỉ số ngậm nước" class="blog-img">
+              <p class="img-subtext">Chỉ số ngậm nước tăng vọt 180% chỉ sau 30 phút thoa kem.</p>
+          </div>
+      </div>
+
+      <h2>Bảng thành phần "vàng" kiến tạo làn da thủy tinh</h2>
+      <p>Wecure Moisture Cream được ví như liều thuốc giải độc cho làn da mỏng manh nhờ sự hiệp đồng của 3 hoạt chất then chốt:</p>
+      <ul>
+          <li><strong>Ceramide NP 3%:</strong> Bù đắp lượng lipid thiếu hụt giữa các tế bào sừng, khóa chặt độ ẩm.</li>
+          <li><strong>Chiết xuất Rau Má Centella Asiatica:</strong> Làm dịu tức thì các vết đỏ rát, kháng viêm tự nhiên.</li>
+          <li><strong>Sodium Hyaluronate trọng lượng phân tử thấp:</strong> Thấm sâu xuống tận trung bì, bơm căng từng tế bào da.</li>
+      </ul>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_14.jpg" alt="Thử nghiệm độ dịu lành trên da nhạy cảm" class="blog-img">
+              <p class="img-subtext">Đã vượt qua kiểm nghiệm da liễu nghiêm ngặt tại bệnh viện da liễu Seoul.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_14_1.jpg" alt="Làn da căng mọng dưới ánh sáng tự nhiên" class="blog-img">
+              <p class="img-subtext">Hiệu ứng phát sáng tự nhiên mà không cần bất kỳ lớp phấn highlight nào.</p>
+          </div>
+      </div>
+
+      <div class="blog-product-callout">
+          <div class="callout-image">
+              <img src="/images/kkm_prod_1.jpg" alt="Kem Wecure Moisture">
+          </div>
+          <div class="callout-info">
+              <span class="callout-badge"><i class="fa-solid fa-crown"></i> Top 1 Dưỡng Ẩm</span>
+              <h4>Wecure Moisture Cream 50ml</h4>
+              <p>Kem dưỡng ẩm phục hồi da nhạy cảm số 1 được các chuyên gia da liễu khuyên dùng.</p>
+              <div class="callout-bottom">
+                  <span class="price">450.000đ <del>520.000đ</del></span>
+                  <a href="/product?id=1" class="callout-btn"><i class="fa-solid fa-cart-shopping"></i> Mua ngay</a>
+              </div>
+          </div>
+      </div>
+
+      <h2>Cách kết hợp chuẩn spa tại nhà</h2>
+      <p>Vào những ngày da quá mệt mỏi, hãy dùng phương pháp <em>"Sandwich ẩm"</em>: Xịt khoáng > Thoa kem dưỡng lớp mỏng > Vỗ nhẹ > Thoa tiếp lớp thứ 2 dày hơn ở vùng gò má. Sáng hôm sau bạn sẽ ngỡ ngàng khi soi gương!</p>
+    `,
+  },
+  {
+    title: 'Top Danh Sách Body Care & Perfume Hương Hoa Cỏ Tự Nhiên Khiến Nàng Say Đắm',
+    slug: 'top-danh-sach-body-care-perfume-huong-hoa-co-tu-nhien',
+    excerpt: 'Gợi ý những dòng sữa tắm lưu hương 24h và nước hoa cao cấp tone ngọt ngào, tươi mát đáng sở hữu nhất mùa này giúp bạn tự tin tỏa sáng suốt cả ngày.',
+    thumbnail: 'kkm_prod_20.jpg',
+    category: 'Sản Phẩm Nên Mua',
+    author: 'Elena Hương - Perfume & Body Stylist',
+    author_avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+    read_time: '5 phút đọc',
+    views: 1120,
+    is_featured: false,
+    published_at: new Date('2026-03-05T11:20:00Z'),
+    content: `
+      <p class="blog-lead">Mùi hương chính là "chữ ký vô hình" định hình phong cách và sự quyến rũ của phái đẹp. Nếu bạn đã quá quen thuộc với những nốt hương nồng gắt nhân tạo, bộ sưu tập chăm sóc cơ thể hương hoa cỏ thanh tao từ KKM sẽ mang lại trải nghiệm thư thái tựa như đang dạo bước giữa một khu vườn sớm mai ở miền nam nước Pháp.</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_20.jpg" alt="Sữa tắm hương hoa hồng Pink Rosa" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Sữa tắm dưỡng thể Pink Rosa với thiết kế vòi nhấn sang trọng và cánh hoa tươi tinh túy.</span>
+      </div>
+
+      <h2>1. Sữa Tắm Dưỡng Thể Pink Rosa: Thơm mát từng tế bào</h2>
+      <p>Sự hòa quyện giữa tinh dầu hạnh nhân ngọt, vitamin E hữu cơ và tinh dầu hoa hồng đá Bulgaria giúp làm sạch nhẹ nhàng, cuốn trôi đi mọi mệt mỏi mà vẫn để lại một lớp màng dưỡng ẩm lụa là trên cơ thể.</p>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_20_1.jpg" alt="Lớp bọt hương thơm ngạt ngào" class="blog-img">
+              <p class="img-subtext">Hạt bọt siêu xốp lưu giữ các phân tử hương thơm bám tỏa suốt cả ngày dài.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_20_2.jpg" alt="Cận cảnh tinh chất lấp lánh" class="blog-img">
+              <p class="img-subtext">Chứa hạt nhũ ngọc trai tự nhiên giúp da sáng lấp lánh dưới ánh đèn.</p>
+          </div>
+      </div>
+
+      <h2>2. Nước Hoa Rubato Blooming Bouquet: Khúc biến tấu thanh xuân</h2>
+      <p>Không quá nồng nàn nhưng lại có sức vương vấn lạ kỳ, <strong>Rubato Blooming Bouquet</strong> mở đầu bằng vị tươi mát của quả lý chua đỏ và quýt Bergamot, tiếp nối bằng tầng hương giữa dịu ngọt của mẫu đơn trắng và hoa hồng tháng Năm, khép lại bằng nốt xạ hương trắng êm dịu.</p>
+
+      <div class="blog-figure">
+          <img src="/images/kkm_prod_21.jpg" alt="Nước hoa Rubato Blooming Bouquet" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Chai nước hoa thủy tinh trong vắt tựa viên kim cương tỏa sắc.</span>
+      </div>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_21_1.jpg" alt="Vòi xịt phun sương mịn" class="blog-img">
+              <p class="img-subtext">Đầu xịt công nghệ vi phân giúp tỏa đều hương thơm như làn mây.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_22.jpg" alt="Bộ đôi nước hoa và sữa dưỡng thể" class="blog-img">
+              <p class="img-subtext">Bí kíp ướp hương nhiều lớp (Fragrance Layering) để hương thơm bền bỉ trên 18 giờ.</p>
+          </div>
+      </div>
+
+      <div class="blog-product-callout">
+          <div class="callout-image">
+              <img src="/images/kkm_prod_21.jpg" alt="Rubato Perfume">
+          </div>
+          <div class="callout-info">
+              <span class="callout-badge"><i class="fa-solid fa-heart"></i> Yêu Thích Nhất</span>
+              <h4>Nước Hoa Cao Cấp Rubato Blooming Bouquet 50ml</h4>
+              <p>Hương hoa cỏ phương Đông quyến rũ, lưu hương bền bỉ đến 12h với độ tỏa hương 2 mét.</p>
+              <div class="callout-bottom">
+                  <span class="price">890.000đ <del>1.050.000đ</del></span>
+                  <a href="/product?id=21" class="callout-btn"><i class="fa-solid fa-cart-shopping"></i> Mua ngay</a>
+              </div>
+          </div>
+      </div>
+    `,
+  },
+  {
+    title: 'Review Chi Tiết Bộ Đôi Chống Lão Hóa Cấp Ẩm Cao Cấp Rubato: Đáng Tiền Đến Từng Giọt?',
+    slug: 'review-chi-tiet-bo-doi-chong-lao-hoa-cao-cap-rubato',
+    excerpt: 'Trải nghiệm 21 ngày sử dụng kem mắt peptide và mặt nạ ngủ tái sinh collagen từ thương hiệu hoàng gia Rubato. Liệu nếp nhăn và quầng thâm có thực sự biến mất?',
+    thumbnail: 'kkm_prod_30.jpg',
+    category: 'Đánh Giá Sản Phẩm',
+    author: 'Kim Thư - Beauty Editor & Cosmetologist',
+    author_avatar: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=150&auto=format&fit=crop&q=80',
+    read_time: '8 phút đọc',
+    views: 2040,
+    is_featured: true,
+    published_at: new Date('2026-03-01T08:15:00Z'),
+    content: `
+      <p class="blog-lead">Vùng da quanh mắt mỏng gấp 5 lần so với da mặt và là nơi đầu tiên phản bội tuổi tác của phụ nữ. Nếu bạn đã bước qua tuổi 23, việc bổ sung peptide chống nhăn vào chu trình mỗi tối là điều kiện tiên quyết. Bài viết này sẽ đưa ra đánh giá khách quan nhất sau 3 tuần trải nghiệm thực tế bộ đôi Rubato cao cấp.</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_30.jpg" alt="Kem mắt Rubato Peptide Eye Cream" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Siêu phẩm kem dưỡng mắt Rubato với công nghệ đầu massage kim loại lạnh thông minh.</span>
+      </div>
+
+      <h2>Đầu massage kim loại lạnh - Cứu cánh tức thì cho đôi mắt gấu trúc</h2>
+      <p>Điểm đắt giá nhất của tuýp kem mắt Rubato chính là phần đầu massage bằng hợp kim Palladium y tế luôn giữ nhiệt độ lạnh tự nhiên ở mức 15°C. Khi lăn nhẹ quanh hốc mắt vào buổi sáng, bạn sẽ cảm nhận được mạch máu được lưu thông ngay lập tức, bọng mắt xẹp xuống tới 40% chỉ sau 5 phút thao tác.</p>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_30_1.jpg" alt="Cận cảnh đầu lăn massage lạnh" class="blog-img">
+              <p class="img-subtext">Thiết kế góc nghiêng 45 độ ôm sát vào từng đường cong của khóe mắt và đuôi mắt.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_30_2.jpg" alt="Chất kem giàu peptide cô đặc" class="blog-img">
+              <p class="img-subtext">Chất kem đặc mịn nhưng tan chảy nhanh, không hề gây bít tắc hay nổi mụn thịt mỡ.</p>
+          </div>
+      </div>
+
+      <h2>Mặt nạ ngủ Rubato Night Mask: Thần dược đánh thức làn da mệt mỏi</h2>
+      <p>Đi kèm với kem mắt là hũ mặt nạ ngủ phục hồi ban đêm. Khác với những dòng kem đêm gây bết dính gối, chất thạch nước dẻo dai của Rubato thẩm thấu gần như vô hình sau 2 phút vỗ đều, để lại bề mặt da khô ráo nhưng bên trong căng tràn sức sống.</p>
+
+      <div class="blog-figure full-width">
+          <img src="/images/kkm_prod_31.jpg" alt="Mặt nạ ngủ phục hồi ban đêm Rubato" class="blog-img">
+          <span class="blog-caption"><i class="fa-solid fa-camera"></i> Hũ mặt nạ ngủ Rubato Night Mask mang thiết kế hoàng gia đẳng cấp.</span>
+      </div>
+
+      <div class="blog-image-grid two-cols">
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_31_1.jpg" alt="Chất gel thạch ngậm nước mát lạnh" class="blog-img">
+              <p class="img-subtext">Kết cấu pudding độc đáo tự đàn hồi trở lại hình dạng ban đầu sau khi múc.</p>
+          </div>
+          <div class="grid-img-card">
+              <img src="/images/kkm_prod_31_2.jpg" alt="Hiệu quả trước và sau khi ngủ dậy" class="blog-img">
+              <p class="img-subtext">Sáng hôm sau rửa mặt, bạn sẽ thấy làn da căng mọng, lỗ chân lông se khít đáng kể.</p>
+          </div>
+      </div>
+
+      <div class="blog-product-callout">
+          <div class="callout-image">
+              <img src="/images/kkm_prod_30.jpg" alt="Rubato Eye Cream">
+          </div>
+          <div class="callout-info">
+              <span class="callout-badge"><i class="fa-solid fa-gem"></i> Dòng Cao Cấp</span>
+              <h4>Kem Mắt Chống Nhăn Chuyên Sâu Rubato Peptide 25ml</h4>
+              <p>Xóa mờ rãnh nhăn cười, đánh tan bọng mắt thâm quầng với 8 loại peptide tự nhiên.</p>
+              <div class="callout-bottom">
+                  <span class="price">780.000đ <del>920.000đ</del></span>
+                  <a href="/product?id=30" class="callout-btn"><i class="fa-solid fa-cart-shopping"></i> Mua ngay</a>
+              </div>
+          </div>
+      </div>
+
+      <h2>Kết luận: Có xứng đáng với số tiền đầu tư?</h2>
+      <p>Với mức giá xấp xỉ 700k - 800k, bộ đôi Rubato hoàn toàn xứng đáng với từng đồng bạn bỏ ra. Nếu bạn đang muốn đầu tư nghiêm túc cho công cuộc chống lão hóa dài hạn, đây chính là sự lựa chọn số một hiện nay trên kệ hàng của KKM.</p>
+    `,
+  },
+];
