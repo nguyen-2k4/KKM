@@ -440,11 +440,24 @@ class BlogService
     private static array $requestMemoryCache = [];
 
     /**
+     * Lấy URL gốc chuẩn hóa của Next.js Node.js Blog API (luôn kết thúc bằng /api)
+     */
+    public static function getApiUrl(): string
+    {
+        $raw = config('services.blog_api.url', 'http://127.0.0.1:3000/api');
+        $raw = rtrim(trim((string) $raw), '/');
+        if (!str_ends_with($raw, '/api')) {
+            $raw .= '/api';
+        }
+        return $raw;
+    }
+
+    /**
      * Lấy URL gốc của Next.js Node.js Blog API
      */
     public function getApiBaseUrl(): string
     {
-        return rtrim(config('services.blog_api.url', 'http://127.0.0.1:3000/api'), '/');
+        return self::getApiUrl();
     }
 
     /**
@@ -464,10 +477,10 @@ class BlogService
      */
     public static function getImageUrl(?string $thumbnail): string
     {
-        $apiBase = rtrim(config('services.blog_api.url', 'http://127.0.0.1:3000/api'), '/api');
+        $apiUrl = self::getApiUrl();
 
         if (empty($thumbnail)) {
-            return $apiBase . '/api/images/kkm_prod_1.jpg';
+            return $apiUrl . '/images/kkm_prod_1.jpg';
         }
 
         // Nếu là URL hoàn chỉnh hoặc Base64 data URI
@@ -477,12 +490,13 @@ class BlogService
 
         // Nếu là đường dẫn API của MongoDB image (/api/images/...)
         if (str_starts_with($thumbnail, '/api/')) {
-            return $apiBase . $thumbnail;
+            $domain = preg_replace('#/api/?$#', '', $apiUrl);
+            return $domain . $thumbnail;
         }
 
         // Mọi ảnh khác lấy tên file và phục vụ trực tiếp từ MongoDB Node.js API
         $filename = basename($thumbnail);
-        return $apiBase . '/api/images/' . $filename;
+        return $apiUrl . '/images/' . $filename;
     }
 
     /**
@@ -490,11 +504,11 @@ class BlogService
      */
     public static function formatBlogContent(string $content): string
     {
-        $apiBase = rtrim(config('services.blog_api.url', 'http://127.0.0.1:3000/api'), '/api');
+        $apiUrl = self::getApiUrl();
 
         return preg_replace(
             '/src=["\'](?:\/images\/|images\/)([a-zA-Z0-9_\-\.]+)["\']/',
-            'src="' . $apiBase . '/api/images/$1"',
+            'src="' . $apiUrl . '/images/$1"',
             $content
         );
     }
