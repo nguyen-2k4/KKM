@@ -37,6 +37,7 @@ return [
 
     'blog_api' => [
         'url' => env('BLOG_API_URL', 'http://127.0.0.1:3000/api'),
+        'key' => env('BLOG_API_KEY'),
         'timeout' => 4,
     ],
 

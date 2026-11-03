@@ -61,7 +61,10 @@ export async function connectToDatabase() {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
-      serverSelectionTimeoutMS: 1500,
+      serverSelectionTimeoutMS: 2000,
+      maxPoolSize: 10, // Tối ưu connection pool cho Serverless Function (chống cạn kiệt connection)
+      minPoolSize: 1,
+      socketTimeoutMS: 20000,
     };
 
     cached.promise = mongoose

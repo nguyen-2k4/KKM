@@ -2,8 +2,19 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import BlogImage from '@/models/BlogImage';
 import { memoryStore } from '@/lib/memoryStore';
+import { verifyApiKey } from '@/lib/auth';
+import path from 'path';
+
+const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3MB tối đa
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export async function POST(request) {
+  // Xác thực quyền truy cập qua API Key
+  const auth = verifyApiKey(request);
+  if (!auth.authorized) {
+    return auth.response;
+  }
+
   try {
     const contentType = request.headers.get('content-type') || '';
     let filename = 'blog_image.jpg';
@@ -23,8 +34,15 @@ export async function POST(request) {
       }
 
       filename = file.name || 'uploaded_image.jpg';
-      mimeType = file.type || 'image/jpeg';
+      mimeType = (file.type || 'image/jpeg').toLowerCase();
       fileSize = file.size;
+
+      if (fileSize > MAX_FILE_SIZE) {
+        return NextResponse.json(
+          { success: false, message: 'Kích thước file vượt quá giới hạn 3MB.' },
+          { status: 400 }
+        );
+      }
 
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
@@ -40,25 +58,42 @@ export async function POST(request) {
       }
 
       filename = body.filename || 'image.jpg';
-      mimeType = body.contentType || 'image/jpeg';
+      mimeType = (body.contentType || 'image/jpeg').toLowerCase();
       
-      // Nếu data dạng data URL "data:image/png;base64,..."
       let rawData = body.data;
       if (rawData.startsWith('data:')) {
         const parts = rawData.split(',');
         const mimeMatch = parts[0].match(/:(.*?);/);
-        if (mimeMatch) mimeType = mimeMatch[1];
+        if (mimeMatch) mimeType = mimeMatch[1].toLowerCase();
         rawData = parts[1] || '';
       }
       base64Data = rawData;
       fileSize = Buffer.from(base64Data, 'base64').length;
+
+      if (fileSize > MAX_FILE_SIZE) {
+        return NextResponse.json(
+          { success: false, message: 'Kích thước file Base64 vượt quá giới hạn 3MB.' },
+          { status: 400 }
+        );
+      }
     }
+
+    // Kiểm tra định dạng MIME cho phép (chống SVG XSS và file giả mạo)
+    if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+      return NextResponse.json(
+        { success: false, message: 'Định dạng ảnh không được hỗ trợ. Chỉ chấp nhận JPG, PNG, WEBP.' },
+        { status: 400 }
+      );
+    }
+
+    // Làm sạch tên file chống Path Traversal
+    const safeFilename = path.basename(filename).replace(/[^a-zA-Z0-9._-]/g, '_');
 
     // 1. Thử lưu vào MongoDB
     try {
       await connectToDatabase();
       const newImage = await BlogImage.create({
-        filename,
+        filename: safeFilename,
         contentType: mimeType,
         data: base64Data,
         size: fileSize,
@@ -71,7 +106,7 @@ export async function POST(request) {
           message: 'Tải ảnh lên MongoDB thành công.',
           url: imageUrl,
           id: newImage._id.toString(),
-          filename,
+          filename: safeFilename,
           source: 'mongodb',
         },
         { status: 201 }
@@ -79,7 +114,7 @@ export async function POST(request) {
     } catch (dbErr) {
       // 2. Fallback memory store khi MongoDB chưa khởi động
       const saved = memoryStore.saveImage({
-        filename,
+        filename: safeFilename,
         contentType: mimeType,
         data: base64Data,
         size: fileSize,
@@ -91,7 +126,7 @@ export async function POST(request) {
           message: 'Đã lưu ảnh tạm vào bộ nhớ (MongoDB chưa sẵn sàng).',
           url: `/api/images/${saved._id}`,
           id: saved._id,
-          filename,
+          filename: safeFilename,
           source: 'memory_fallback',
         },
         { status: 201 }

@@ -461,6 +461,24 @@ class BlogService
     }
 
     /**
+     * Tạo HTTP client có gắn API Key bảo mật cho các thao tác ghi (POST/PUT/DELETE/Upload)
+     */
+    protected function authorizedHttp(int $timeout = 5)
+    {
+        $headers = [
+            'Accept' => 'application/json',
+        ];
+
+        $apiKey = config('services.blog_api.key');
+        if (!empty($apiKey)) {
+            $headers['X-API-Key'] = $apiKey;
+            $headers['Authorization'] = 'Bearer ' . $apiKey;
+        }
+
+        return Http::timeout($timeout)->withHeaders($headers);
+    }
+
+    /**
      * Xóa cache bài viết khi có thêm, sửa, xóa
      */
     public function XoaCacheBlog(): void
@@ -500,10 +518,45 @@ class BlogService
     }
 
     /**
+     * Khử trùng mã HTML để triệt tiêu Stored XSS, giữ nguyên các thẻ định dạng bài viết an toàn
+     */
+    public static function cleanHtml(?string $html): string
+    {
+        if (empty($html)) {
+            return '';
+        }
+
+        // 1. Loại bỏ các thẻ độc hại và nội dung bên trong của chúng
+        $dangerousTags = [
+            'script', 'iframe', 'object', 'embed', 'applet', 'style',
+            'form', 'input', 'textarea', 'button', 'meta', 'link', 'base', 'svg', 'math'
+        ];
+        foreach ($dangerousTags as $tag) {
+            $html = preg_replace('#<' . $tag . '\b[^>]*>(.*?)</' . $tag . '>#is', '', $html);
+            $html = preg_replace('#<' . $tag . '\b[^>]*\/?>#is', '', $html);
+        }
+
+        // 2. Loại bỏ toàn bộ các thuộc tính sự kiện JavaScript on* (onclick, onerror, onload, ...)
+        $html = preg_replace('#\s+on[a-zA-Z]+\s*=\s*(["\'][^"\']*["\']|[^\s>]+)#i', '', $html);
+
+        // 3. Loại bỏ giao thức nguy hiểm trong href và src (javascript:, vbscript:, data:text/html)
+        $html = preg_replace('#(href|src)\s*=\s*(["\'])\s*(javascript|vbscript|data:\s*text\/html):.*?\2#i', '$1="#"', $html);
+
+        // 4. Danh sách các thẻ HTML an toàn cho hiển thị bài viết blog
+        $allowedTags = '<p><h1><h2><h3><h4><h5><h6><strong><b><em><i><u><del><s><ul><ol><li><a><img><blockquote><pre><code><table><thead><tbody><tr><th><td><div><span><figure><figcaption><hr><br>';
+
+        return trim(strip_tags($html, $allowedTags));
+    }
+
+    /**
      * Chuyển đổi toàn bộ thẻ ảnh bên trong nội dung HTML của blog sang tải từ MongoDB Node.js API
      */
     public static function formatBlogContent(string $content): string
     {
+        // 1. Khử trùng mã độc XSS trước khi hiển thị
+        $content = self::cleanHtml($content);
+
+        // 2. Định dạng lại đường dẫn ảnh từ MongoDB
         $apiUrl = self::getApiUrl();
 
         return preg_replace(
@@ -526,7 +579,7 @@ class BlogService
             $apiUrl = $this->getApiBaseUrl() . '/upload';
 
             if ($file instanceof UploadedFile) {
-                $response = Http::timeout(6)
+                $response = $this->authorizedHttp(6)
                     ->attach(
                         'file',
                         file_get_contents($file->getRealPath()),
@@ -545,7 +598,7 @@ class BlogService
                     $filename = 'image_' . time() . '.jpg';
                 }
 
-                $response = Http::timeout(6)->post($apiUrl, [
+                $response = $this->authorizedHttp(6)->post($apiUrl, [
                     'filename' => $filename,
                     'contentType' => $mime,
                     'data' => $data,
@@ -612,6 +665,29 @@ class BlogService
     }
 
     /**
+     * Xác thực tính toàn vẹn của dữ liệu bài viết để chống đầu độc bộ nhớ đệm (Cache Poisoning)
+     */
+    public static function isValidPostObject(mixed $item): bool
+    {
+        if (!is_array($item) && !is_object($item)) {
+            return false;
+        }
+
+        $obj = (object) $item;
+
+        // Bắt buộc phải có tiêu đề và slug không rỗng, độ dài hợp lý
+        if (empty($obj->title) || !is_string($obj->title) || mb_strlen($obj->title) > 300) {
+            return false;
+        }
+
+        if (empty($obj->slug) || !is_string($obj->slug)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Fetch thực tế từ Next.js Node.js API kết nối MongoDB (Không dùng MySQL nội bộ)
      */
     private function fetchDanhSachBaiViet(?string $category = null, ?string $search = null): Collection
@@ -631,14 +707,20 @@ class BlogService
 
             if ($response->successful()) {
                 $items = $response->json('data', []);
-                if (!empty($items)) {
-                    return collect($items)->map(function ($item) {
-                        $obj = (object) $item;
-                        if (!isset($obj->id) && isset($obj->_id)) {
-                            $obj->id = $obj->_id;
-                        }
-                        return $obj;
-                    });
+                if (!empty($items) && is_array($items)) {
+                    $validItems = collect($items)
+                        ->filter(fn($item) => self::isValidPostObject($item))
+                        ->map(function ($item) {
+                            $obj = (object) $item;
+                            if (!isset($obj->id) && isset($obj->_id)) {
+                                $obj->id = $obj->_id;
+                            }
+                            return $obj;
+                        });
+
+                    if ($validItems->isNotEmpty()) {
+                        return $validItems;
+                    }
                 }
             }
         } catch (Throwable $e) {
@@ -719,7 +801,7 @@ class BlogService
 
             if ($response->successful()) {
                 $item = $response->json('data');
-                if ($item) {
+                if ($item && self::isValidPostObject($item)) {
                     $obj = (object) $item;
                     if (!isset($obj->id) && isset($obj->_id)) {
                         $obj->id = $obj->_id;
@@ -752,6 +834,14 @@ class BlogService
             $data['slug'] = Str::slug($data['title']);
         }
 
+        // Làm sạch dữ liệu trước khi gửi sang API (chống XSS)
+        if (!empty($data['content'])) {
+            $data['content'] = self::cleanHtml($data['content']);
+        }
+        if (!empty($data['title'])) {
+            $data['title'] = strip_tags($data['title']);
+        }
+
         // Nếu có upload ảnh bìa mới từ máy tính, tải lên Node.js API để lưu vào MongoDB
         if (!empty($data['thumbnail_file'])) {
             $uploadedUrl = $this->uploadHinhAnh($data['thumbnail_file']);
@@ -761,9 +851,17 @@ class BlogService
             unset($data['thumbnail_file']);
         }
 
-        // Gửi qua Next.js Node.js API kết nối MongoDB
+        // Làm sạch dữ liệu trước khi gửi sang API (chống XSS)
+        if (isset($data['content'])) {
+            $data['content'] = self::cleanHtml($data['content']);
+        }
+        if (isset($data['title'])) {
+            $data['title'] = strip_tags($data['title']);
+        }
+
+        // Gửi qua Next.js Node.js API kết nối MongoDB (có xác thực API Key)
         try {
-            $response = Http::timeout(5)->post($this->getApiBaseUrl() . '/posts', $data);
+            $response = $this->authorizedHttp(5)->post($this->getApiBaseUrl() . '/posts', $data);
             if ($response->successful()) {
                 $created = $response->json('data');
                 $obj = (object) $created;
@@ -795,9 +893,17 @@ class BlogService
             unset($data['thumbnail_file']);
         }
 
-        // Gửi qua Next.js Node.js API kết nối MongoDB
+        // Làm sạch dữ liệu trước khi gửi sang API (chống XSS)
+        if (isset($data['content'])) {
+            $data['content'] = self::cleanHtml($data['content']);
+        }
+        if (isset($data['title'])) {
+            $data['title'] = strip_tags($data['title']);
+        }
+
+        // Gửi qua Next.js Node.js API kết nối MongoDB (có xác thực API Key)
         try {
-            $response = Http::timeout(5)->put($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id), $data);
+            $response = $this->authorizedHttp(5)->put($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id), $data);
             if ($response->successful()) {
                 return true;
             }
@@ -815,9 +921,9 @@ class BlogService
     {
         $this->XoaCacheBlog();
 
-        // Gửi lệnh xóa qua Next.js Node.js API kết nối MongoDB
+        // Gửi lệnh xóa qua Next.js Node.js API kết nối MongoDB (có xác thực API Key)
         try {
-            $response = Http::timeout(5)->delete($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id));
+            $response = $this->authorizedHttp(5)->delete($this->getApiBaseUrl() . '/posts/' . urlencode((string) $id));
             if ($response->successful()) {
                 return true;
             }
@@ -842,9 +948,9 @@ class BlogService
             $slug = $item->slug ?? null;
             return (string) $id === (string) $currentId || (string) $slug === (string) $currentId;
         })
-        ->sortByDesc(fn($item) => (int) ($item->views ?? 0))
-        ->take($limit)
-        ->values();
+            ->sortByDesc(fn($item) => (int) ($item->views ?? 0))
+            ->take($limit)
+            ->values();
     }
 
     /**

@@ -103,6 +103,8 @@ export async function GET(request, { params }) {
         'Content-Length': buffer.length.toString(),
         'Cache-Control': 'public, max-age=31536000, immutable',
         'X-Image-Source': 'MongoDB-Blog-API',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'",
       },
     });
   } catch (error) {

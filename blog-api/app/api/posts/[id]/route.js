@@ -4,21 +4,36 @@ import BlogPost from '@/models/BlogPost';
 import mongoose from 'mongoose';
 import { slugify } from '@/lib/slugify';
 import { memoryStore } from '@/lib/memoryStore';
+import { verifyApiKey } from '@/lib/auth';
+import { sanitizeHtml, sanitizeText } from '@/lib/sanitize';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function GET(request, { params }) {
-  const { id } = params;
+  // Áp dụng Rate Limiting chống DoS
+  const rateLimit = checkRateLimit(request, 80, 60000);
+  if (!rateLimit.allowed) {
+    return rateLimit.response;
+  }
+  const safeId = String(params?.id || '').trim().slice(0, 150);
+
+  if (!safeId) {
+    return NextResponse.json(
+      { success: false, message: 'Tham số bài viết không hợp lệ.' },
+      { status: 400 }
+    );
+  }
 
   try {
     await connectToDatabase();
 
-    const isObjectId = mongoose.Types.ObjectId.isValid(id);
+    const isObjectId = mongoose.Types.ObjectId.isValid(safeId);
     let post = null;
 
     if (isObjectId) {
-      post = await BlogPost.findById(id);
+      post = await BlogPost.findById(safeId);
     }
     if (!post) {
-      post = await BlogPost.findOne({ slug: id });
+      post = await BlogPost.findOne({ slug: { $eq: safeId } });
     }
 
     if (!post) {
@@ -53,7 +68,13 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
-  const { id } = params;
+  // Xác thực quyền truy cập qua API Key
+  const auth = verifyApiKey(request);
+  if (!auth.authorized) {
+    return auth.response;
+  }
+
+  const safeId = String(params?.id || '').trim().slice(0, 150);
 
   try {
     const body = await request.json();
@@ -61,8 +82,8 @@ export async function PUT(request, { params }) {
     try {
       await connectToDatabase();
 
-      const isObjectId = mongoose.Types.ObjectId.isValid(id);
-      let query = isObjectId ? { _id: id } : { slug: id };
+      const isObjectId = mongoose.Types.ObjectId.isValid(safeId);
+      let query = isObjectId ? { _id: safeId } : { slug: { $eq: safeId } };
       const post = await BlogPost.findOne(query);
 
       if (!post) {
@@ -73,16 +94,16 @@ export async function PUT(request, { params }) {
       }
 
       if (body.title && body.title !== post.title) {
-        post.title = body.title;
-        if (!body.slug) post.slug = slugify(body.title);
+        post.title = sanitizeText(body.title);
+        if (!body.slug) post.slug = slugify(post.title);
       }
       if (body.slug) post.slug = slugify(body.slug);
-      if (body.excerpt !== undefined) post.excerpt = body.excerpt;
-      if (body.content !== undefined) post.content = body.content;
+      if (body.excerpt !== undefined) post.excerpt = sanitizeText(body.excerpt);
+      if (body.content !== undefined) post.content = sanitizeHtml(body.content);
       if (body.thumbnail !== undefined) post.thumbnail = body.thumbnail;
-      if (body.category !== undefined) post.category = body.category;
-      if (body.author !== undefined) post.author = body.author;
-      if (body.read_time !== undefined) post.read_time = body.read_time;
+      if (body.category !== undefined) post.category = sanitizeText(body.category);
+      if (body.author !== undefined) post.author = sanitizeText(body.author);
+      if (body.read_time !== undefined) post.read_time = sanitizeText(body.read_time);
       if (body.is_featured !== undefined) post.is_featured = !!body.is_featured;
 
       await post.save();
@@ -93,7 +114,13 @@ export async function PUT(request, { params }) {
         data: post,
       });
     } catch (dbErr) {
-      const updated = memoryStore.update(id, body);
+      const sanitizedBody = { ...body };
+      if (body.title) sanitizedBody.title = sanitizeText(body.title);
+      if (body.excerpt) sanitizedBody.excerpt = sanitizeText(body.excerpt);
+      if (body.content) sanitizedBody.content = sanitizeHtml(body.content);
+      if (body.category) sanitizedBody.category = sanitizeText(body.category);
+      if (body.author) sanitizedBody.author = sanitizeText(body.author);
+      const updated = memoryStore.update(id, sanitizedBody);
       if (updated) {
         return NextResponse.json({
           success: true,
@@ -115,13 +142,19 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const { id } = params;
+  // Xác thực quyền truy cập qua API Key
+  const auth = verifyApiKey(request);
+  if (!auth.authorized) {
+    return auth.response;
+  }
+
+  const safeId = String(params?.id || '').trim().slice(0, 150);
 
   try {
     try {
       await connectToDatabase();
-      const isObjectId = mongoose.Types.ObjectId.isValid(id);
-      let query = isObjectId ? { _id: id } : { slug: id };
+      const isObjectId = mongoose.Types.ObjectId.isValid(safeId);
+      let query = isObjectId ? { _id: safeId } : { slug: { $eq: safeId } };
       const deleted = await BlogPost.findOneAndDelete(query);
       if (deleted) {
         return NextResponse.json({
@@ -131,7 +164,7 @@ export async function DELETE(request, { params }) {
       }
     } catch (dbErr) {}
 
-    const deleted = memoryStore.delete(id);
+    const deleted = memoryStore.delete(safeId);
     if (deleted) {
       return NextResponse.json({
         success: true,

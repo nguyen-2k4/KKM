@@ -5,8 +5,15 @@ import { sampleBlogPosts } from '@/lib/seedData';
 import BlogImage from '@/models/BlogImage';
 import fs from 'fs';
 import path from 'path';
+import { verifyApiKey } from '@/lib/auth';
 
 export async function POST(request) {
+  // Xác thực quyền truy cập qua API Key
+  const auth = verifyApiKey(request);
+  if (!auth.authorized) {
+    return auth.response;
+  }
+
   try {
     await connectToDatabase();
 
