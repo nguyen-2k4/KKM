@@ -10,17 +10,21 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RateLimitApi
 {
+    // #region Giới hạn Tần suất Gọi API Phân tách theo Action (Chống Brute-Force & DoS - KKM-SEC-02)
     /**
      * Giới hạn tần suất gọi API chống Spam và tấn công vét cạn / treo Database MySQL
+     * Phân tách bộ đếm theo từng action cụ thể để thao tác xem sản phẩm không làm khóa nhầm chức năng Đăng nhập
      */
     public function handle(Request $request, Closure $next, int $maxAttempts = 60, int $decaySeconds = 60): Response
     {
         $ip = $request->ip() ?: '127.0.0.1';
-        $key = 'api_rate_limit:' . $ip . ':' . ($request->route()?->getName() ?? $request->path());
+        $rawAction = (string) ($request->query('action') ?: $request->input('action') ?: 'default');
+        $action = preg_replace('/[^a-z0-9_-]/', '', strtolower(trim($rawAction))) ?: 'default';
 
-        // Nếu là action đăng nhập/đăng ký thì siết chặt hơn (10 lần/phút)
-        $action = $request->query('action') ?: $request->input('action');
-        if (in_array($action, ['login', 'register'])) {
+        $key = 'api_rate_limit:' . $ip . ':' . ($request->route()?->getName() ?? $request->path()) . ':' . $action;
+
+        // Nếu là action đăng nhập/đăng ký thì siết chặt hơn (10 lần/phút trên riêng bucket xác thực)
+        if (in_array($action, ['login', 'register'], true)) {
             $maxAttempts = 10;
         }
 
@@ -35,8 +39,7 @@ class RateLimitApi
 
         RateLimiter::hit($key, $decaySeconds);
 
-        $response = $next($request);
-
-        return $response;
+        return $next($request);
     }
+    // #endregion
 }

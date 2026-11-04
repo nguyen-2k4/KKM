@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Hash;
 
 class UserService implements CustomerManagementInterface
 {
-    // #region Xác thực & Quản lý Tài khoản Khách hàng
+    // #region Xác thực & Quản lý Tài khoản Khách hàng (Chuẩn hóa Mật khẩu Bcrypt - KKM-SEC-10)
     public function DangNhap(string $emailOrPhone, string $password): ?User
     {
         $user = User::where('email', $emailOrPhone)->orWhere('phone', $emailOrPhone)->first();
@@ -43,24 +43,26 @@ class UserService implements CustomerManagementInterface
         return $user && $this->KiemTraMatKhau($user, $password) ? $user : null;
     }
 
+    /**
+     * Xác thực mật khẩu bằng thuật toán Bcrypt/Argon2 chuẩn công nghiệp
+     * Loại bỏ hoàn toàn cơ chế chấp nhận mật khẩu yếu dạng Plain-Text hoặc MD5 (KKM-SEC-10)
+     */
     private function KiemTraMatKhau(User $user, string $password): bool
     {
-        if (empty($user->password)) {
+        if (empty($user->password) || !is_string($user->password)) {
             return false;
         }
 
         try {
             if (Hash::check($password, $user->password)) {
+                if (Hash::needsRehash($user->password)) {
+                    $user->update(['password' => Hash::make($password)]);
+                }
                 return true;
             }
         } catch (\RuntimeException $e) {
-            // Không phải thuật toán Bcrypt hợp lệ (dữ liệu legacy / chuỗi lạ)
-        }
-
-        // Tự động tương thích nếu mật khẩu cũ là plain-text hoặc MD5 và nâng cấp lên Bcrypt
-        if ($user->password === $password || $user->password === md5($password)) {
-            $user->update(['password' => Hash::make($password)]);
-            return true;
+            // Không phải định dạng băm Bcrypt/Argon2 hợp lệ -> Từ chối xác thực
+            return false;
         }
 
         return false;

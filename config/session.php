@@ -169,7 +169,12 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // #region Cấu hình Cờ Bảo mật Cookie Phiên (Secure, HttpOnly, SameSite - KKM-SEC-05)
+    'secure' => env(
+        'SESSION_SECURE_COOKIE',
+        env('APP_ENV', 'production') === 'production' || str_starts_with((string) env('APP_URL', ''), 'https://')
+    ),
+    // #endregion
 
     /*
     |--------------------------------------------------------------------------

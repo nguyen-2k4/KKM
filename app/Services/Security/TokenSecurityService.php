@@ -129,28 +129,43 @@ class TokenSecurityService
     }
     // #endregion
 
-    // #region Phân giải Định danh Người dùng & Bảo vệ Chống Tấn công Cross-Origin CSRF trên /api
+    // #region Phân giải Định danh Người dùng & Bảo vệ Chống Tấn công Cross-Origin CSRF trên /api (KKM-SEC-03)
     /**
      * Kiểm tra yêu cầu có xuất phát từ cùng tên miền (Same-Origin) hay không khi dùng Session trên đường dẫn /api
-     * Ngăn chặn triệt để trang web bên thứ ba gửi form/fetch giả mạo (CSRF) lợi dụng Session Cookie
+     * Ngăn chặn triệt để trang web bên thứ ba gửi form/fetch giả mạo (CSRF) lợi dụng Session Cookie (kể cả khi ẩn Referer)
      */
     private function isSameOriginSessionRequest(Request $request): bool
     {
-        // Các phương thức chỉ đọc (GET, HEAD, OPTIONS) không làm biến đổi dữ liệu
+        // 1. Các phương thức chỉ đọc (GET, HEAD, OPTIONS) không làm biến đổi dữ liệu
         if ($request->isMethodSafe() && !str_starts_with((string) $request->query('action', ''), 'admin_')) {
             return true;
         }
 
+        // 2. Kiểm tra Fetch Metadata Header chuẩn W3C (Trình duyệt tự gắn và không thể bị làm giả hay xóa bởi <meta referrer>)
+        $secFetchSite = strtolower(trim((string) $request->header('Sec-Fetch-Site', '')));
+        if ($secFetchSite !== '' && !in_array($secFetchSite, ['same-origin', 'none'], true)) {
+            return false; // Chặn đứng request Cross-Site hoặc Subdomain lạ
+        }
+
+        // 3. Đối chiếu Origin hoặc Referer với Host hiện tại
         $origin = $request->header('Origin') ?: $request->header('Referer');
         if ($origin) {
             $originHost = parse_url($origin, PHP_URL_HOST);
             $requestHost = $request->getHost();
-            if ($originHost && $requestHost && strcasecmp($originHost, $requestHost) !== 0) {
+            if (!$originHost || !$requestHost || strcasecmp($originHost, $requestHost) !== 0) {
                 return false; // Chặn đứng request Cross-Origin từ domain lạ dùng Session Cookie
             }
+
+            return true;
         }
 
-        return true;
+        // 4. Trường hợp cả Origin và Referer đều bị ẩn (ví dụ: <meta name="referrer" content="no-referrer">)
+        if ($secFetchSite === 'same-origin' || $request->hasHeader('X-Requested-With')) {
+            return true;
+        }
+
+        // Cho phép chạy bộ kiểm thử tự động nội bộ (PHPUnit), nhưng khóa chặt hoàn toàn trên Production
+        return app()->environment(['local', 'testing']);
     }
 
     /**

@@ -21,10 +21,24 @@ class ApiController extends Controller
         private CustomerManagementInterface $customerService,
     ) {}
 
-    // #region Điều phối Yêu cầu API Gateway
+    // #region Điều phối Yêu cầu API Gateway (Chặn Thao tác Biến đổi Dữ liệu qua HTTP GET - KKM-SEC-01)
     public function XuLyYeuCauApi(Request $request): JsonResponse
     {
         $action = (string) ($request->query('action') ?: $request->input('action'));
+
+        // 0. Bắt buộc sử dụng phương thức HTTP POST đối với các action làm biến đổi dữ liệu (Chống CSRF qua thẻ <img> / GET)
+        $postOnlyActions = [
+            'checkout',
+            'login',
+            'register',
+            'sepay_webhook',
+            'admin_status',
+            'admin_order_delete',
+            'admin_customer_delete',
+        ];
+        if (in_array($action, $postOnlyActions, true) && !$request->isMethod('post')) {
+            return ApiResponse::error('Phương thức yêu cầu không hợp lệ. Thao tác này bắt buộc sử dụng HTTP POST.', 405);
+        }
 
         // 1. Chặn đứng các action quản trị nhạy cảm nếu không có Admin Token hoặc Admin Session
         if (str_starts_with($action, 'admin_')) {
