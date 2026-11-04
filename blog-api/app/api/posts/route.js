@@ -5,34 +5,41 @@ import { slugify } from '@/lib/slugify';
 import { sampleBlogPosts } from '@/lib/seedData';
 import { memoryStore } from '@/lib/memoryStore';
 import { verifyApiKey } from '@/lib/auth';
-import { sanitizeHtml, sanitizeText } from '@/lib/sanitize';
+import { sanitizeHtml, sanitizeText, sanitizeUrl } from '@/lib/sanitize';
 import { checkRateLimit } from '@/lib/rateLimit';
 
-// Hàm escape chuỗi regex an toàn, chống tấn công ReDoS và NoSQL Injection
+// #region Hàm Bổ trợ Chống NoSQL Injection & ReDoS
+/**
+ * Escape toàn bộ ký tự đặc biệt trong biểu thức chính quy (Regex)
+ * Ngăn chặn triệt để tấn công Regular Expression Denial of Service (ReDoS)
+ */
 function escapeRegex(text) {
   return String(text).replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
 }
+// #endregion
 
+// #region API Lấy Danh sách & Tìm kiếm Bài viết (GET /api/posts)
 export async function GET(request) {
-  // Áp dụng Rate Limiting chống DoS
+  // 1. Áp dụng Rate Limiting (tối đa 80 requests / 1 phút / IP)
   const rateLimit = checkRateLimit(request, 80, 60000);
   if (!rateLimit.allowed) {
     return rateLimit.response;
   }
+
+  // 2. Ép kiểu chuỗi nghiêm ngặt & giới hạn độ dài tham số truy vấn (Chống NoSQL Injection)
   const { searchParams } = new URL(request.url);
   const rawCategory = searchParams.get('category');
   const rawSearch = searchParams.get('q');
   const rawFeatured = searchParams.get('featured');
 
-  // Ép kiểu chuỗi nghiêm ngặt (Strict String Casting)
-  const category = rawCategory ? String(rawCategory).trim() : null;
+  const category = rawCategory ? String(rawCategory).trim().slice(0, 100) : null;
   const search = rawSearch ? String(rawSearch).trim().slice(0, 100) : null;
   const featured = rawFeatured === 'true' || rawFeatured === '1';
 
   try {
     await connectToDatabase();
 
-    // Tự động seed nếu collection đang hoàn toàn rỗng
+    // Tự động seed dữ liệu mẫu nếu collection đang hoàn toàn rỗng
     const count = await BlogPost.countDocuments();
     if (count === 0) {
       await BlogPost.insertMany(sampleBlogPosts);
@@ -62,7 +69,7 @@ export async function GET(request) {
       source: 'mongodb',
     });
   } catch (error) {
-    // Siêu nhanh (<1ms): Dùng memory store khi MongoDB offline
+    // Fallback siêu nhanh (<1ms): Dùng memory store khi MongoDB offline
     const posts = memoryStore.getAll({ category, search, featured });
     return NextResponse.json({
       success: true,
@@ -72,9 +79,17 @@ export async function GET(request) {
     });
   }
 }
+// #endregion
 
+// #region API Tạo Mới Bài viết có Xác thực & Khử trùng XSS (POST /api/posts)
 export async function POST(request) {
-  // Xác thực quyền truy cập qua API Key
+  // 1. Giới hạn tần suất ghi dữ liệu (30 requests / phút)
+  const rateLimit = checkRateLimit(request, 30, 60000);
+  if (!rateLimit.allowed) {
+    return rateLimit.response;
+  }
+
+  // 2. Xác thực quyền truy cập qua API Key (Timing-Safe)
   const auth = verifyApiKey(request);
   if (!auth.authorized) {
     return auth.response;
@@ -82,27 +97,40 @@ export async function POST(request) {
 
   try {
     const body = await request.json();
-    const { title, excerpt, content, thumbnail, category, author, read_time, is_featured } = body;
+    const { title, excerpt, content, thumbnail, category, author, author_avatar, read_time, is_featured } = body || {};
 
-    if (!title || !content) {
+    if (!title || !content || typeof title !== 'string' || typeof content !== 'string') {
       return NextResponse.json(
-        { success: false, message: 'Tiêu đề và nội dung bài viết không được để trống.' },
+        { success: false, message: 'Tiêu đề và nội dung bài viết hợp lệ là bắt buộc.' },
         { status: 400 }
       );
     }
 
-    // Làm sạch dữ liệu đầu vào chống Stored XSS
-    const cleanTitle = sanitizeText(title);
-    const cleanExcerpt = sanitizeText(excerpt || '');
+    // 3. Làm sạch toàn diện dữ liệu đầu vào chống Stored XSS & DOM XSS
+    const cleanTitle = sanitizeText(title, 300);
+    const cleanExcerpt = sanitizeText(excerpt || '', 1000);
     const cleanContent = sanitizeHtml(content);
-    const cleanAuthor = sanitizeText(author || 'KKM Beauty Specialist');
-    const cleanCategory = sanitizeText(category || 'Sản Phẩm Mới');
+    const cleanAuthor = sanitizeText(author || 'KKM Beauty Specialist', 120);
+    const cleanCategory = sanitizeText(category || 'Sản Phẩm Mới', 120);
+    const cleanReadTime = sanitizeText(read_time || '5 phút đọc', 50);
+    const cleanThumbnail = sanitizeUrl(thumbnail, 'kkm_prod_1.jpg');
+    const cleanAvatar = sanitizeUrl(
+      author_avatar,
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+    );
 
-    let slug = body.slug ? slugify(body.slug) : slugify(cleanTitle);
+    if (!cleanTitle || !cleanContent) {
+      return NextResponse.json(
+        { success: false, message: 'Dữ liệu bài viết không hợp lệ sau khi kiểm duyệt bảo mật.' },
+        { status: 400 }
+      );
+    }
+
+    let slug = body.slug ? slugify(String(body.slug).slice(0, 300)) : slugify(cleanTitle);
 
     try {
       await connectToDatabase();
-      const existing = await BlogPost.findOne({ slug });
+      const existing = await BlogPost.findOne({ slug: { $eq: slug } });
       if (existing) {
         slug = `${slug}-${Date.now().toString().slice(-4)}`;
       }
@@ -112,11 +140,12 @@ export async function POST(request) {
         slug,
         excerpt: cleanExcerpt,
         content: cleanContent,
-        thumbnail: thumbnail || 'kkm_prod_1.jpg',
+        thumbnail: cleanThumbnail,
         category: cleanCategory,
         author: cleanAuthor,
-        read_time: read_time || '5 phút đọc',
-        is_featured: !!is_featured,
+        author_avatar: cleanAvatar,
+        read_time: cleanReadTime,
+        is_featured: Boolean(is_featured),
         published_at: new Date(),
       });
 
@@ -135,11 +164,12 @@ export async function POST(request) {
         slug,
         excerpt: cleanExcerpt,
         content: cleanContent,
-        thumbnail: thumbnail || 'kkm_prod_1.jpg',
+        thumbnail: cleanThumbnail,
         category: cleanCategory,
         author: cleanAuthor,
-        read_time: read_time || '5 phút đọc',
-        is_featured: !!is_featured,
+        author_avatar: cleanAvatar,
+        read_time: cleanReadTime,
+        is_featured: Boolean(is_featured),
       });
 
       return NextResponse.json(
@@ -152,9 +182,11 @@ export async function POST(request) {
       );
     }
   } catch (error) {
+    console.error('[POST /api/posts] Internal Error:', error);
     return NextResponse.json(
-      { success: false, message: 'Lỗi: ' + error.message },
+      { success: false, message: 'Đã xảy ra lỗi khi xử lý dữ liệu bài viết.' },
       { status: 500 }
     );
   }
 }
+// #endregion

@@ -433,7 +433,7 @@ class BlogService
         ];
     }
 
-    // #region Cấu hình API, Hình Ảnh MongoDB & Quản lý Bộ nhớ Cache
+    // #region Cấu hình API, Xác thực Server-to-Server & Quản lý Cache Versioning
     /**
      * Request memory cache để tránh gọi HTTP nhiều lần trong 1 vòng đời request
      */
@@ -441,6 +441,7 @@ class BlogService
 
     /**
      * Lấy URL gốc chuẩn hóa của Next.js Node.js Blog API (luôn kết thúc bằng /api)
+     * Chỉ dùng cho giao tiếp nội bộ Server-to-Server, tuyệt đối không phơi bày ra HTML Client
      */
     public static function getApiUrl(): string
     {
@@ -479,46 +480,154 @@ class BlogService
     }
 
     /**
-     * Xóa cache bài viết khi có thêm, sửa, xóa
+     * Lấy phiên bản Cache hiện tại của riêng phân hệ Blog
+     */
+    private function getCacheVersion(): int
+    {
+        try {
+            return (int) Cache::get('kkm_blog_cache_version', 1);
+        } catch (Throwable $e) {
+            return 1;
+        }
+    }
+
+    /**
+     * Làm mới cache bài viết khi có thêm, sửa, xóa bằng kỹ thuật Cache Versioning
+     * Không dùng Cache::flush() để bảo toàn bộ đếm RateLimiter và cache toàn hệ thống Laravel
      */
     public function XoaCacheBlog(): void
     {
         self::$requestMemoryCache = [];
         try {
-            Cache::flush();
+            $nextVersion = $this->getCacheVersion() + 1;
+            Cache::put('kkm_blog_cache_version', $nextVersion, 86400 * 30);
         } catch (Throwable $e) {
         }
     }
+    // #endregion
 
+    // #region Image Proxy & Chuẩn hóa Đường dẫn Ảnh (Ẩn 100% URL Backend API khỏi Trình duyệt)
     /**
-     * Chuẩn hóa và phân giải URL hình ảnh để luôn tải từ MongoDB qua Node.js API
+     * Làm sạch chuỗi URL (ảnh bìa, avatar) chống chèn giao thức độc hại javascript:, data:text/html, data:image/svg
      */
-    public static function getImageUrl(?string $thumbnail): string
+    public static function cleanUrl(?string $url, string $fallback = ''): string
     {
-        $apiUrl = self::getApiUrl();
-
-        if (empty($thumbnail)) {
-            return $apiUrl . '/images/kkm_prod_1.jpg';
+        if (empty($url) || !is_string($url)) {
+            return $fallback;
         }
 
-        // Nếu là URL hoàn chỉnh hoặc Base64 data URI
-        if (str_starts_with($thumbnail, 'http://') || str_starts_with($thumbnail, 'https://') || str_starts_with($thumbnail, 'data:')) {
-            return $thumbnail;
+        $trimmed = trim($url);
+        $decoded = html_entity_decode($trimmed, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $normalized = strtolower(preg_replace('/[\x00-\x20]+/', '', $decoded));
+
+        if (
+            str_starts_with($normalized, 'javascript:') ||
+            str_starts_with($normalized, 'vbscript:') ||
+            str_starts_with($normalized, 'data:text/') ||
+            str_starts_with($normalized, 'data:image/svg') ||
+            str_starts_with($normalized, 'data:application/')
+        ) {
+            return $fallback;
         }
 
-        // Nếu là đường dẫn API của MongoDB image (/api/images/...)
-        if (str_starts_with($thumbnail, '/api/')) {
-            $domain = preg_replace('#/api/?$#', '', $apiUrl);
-            return $domain . $thumbnail;
-        }
-
-        // Mọi ảnh khác lấy tên file và phục vụ trực tiếp từ MongoDB Node.js API
-        $filename = basename($thumbnail);
-        return $apiUrl . '/images/' . $filename;
+        return str_replace(['"', "'", '<', '>', '\\', "\r", "\n"], '', $trimmed);
     }
 
     /**
-     * Khử trùng mã HTML để triệt tiêu Stored XSS, giữ nguyên các thẻ định dạng bài viết an toàn
+     * Chuẩn hóa và phân giải URL hình ảnh để luôn hiển thị dưới tên miền nội bộ của Laravel
+     * Che giấu hoàn toàn địa chỉ máy chủ Backend API (Vercel) khi người dùng bấm F12 Inspect
+     */
+    public static function getImageUrl(?string $thumbnail): string
+    {
+        $cleanThumb = self::cleanUrl($thumbnail);
+
+        if (empty($cleanThumb)) {
+            return asset('images/kkm_prod_1.jpg');
+        }
+
+        // 1. Nếu chuỗi chứa đường dẫn /api/images/{id} (dù là tương đối hay tuyệt đối trên Vercel), chuyển về Proxy nội bộ Laravel
+        if (preg_match('#/api/images/([a-zA-Z0-9_\-\.]+)#', $cleanThumb, $matches)) {
+            $imgId = basename($matches[1]);
+            if (is_file(public_path('images/' . $imgId))) {
+                return asset('images/' . $imgId);
+            }
+            return url('/blog/images/' . $imgId);
+        }
+
+        // 2. Nếu là URL hoàn chỉnh từ nguồn bên ngoài hợp lệ (ví dụ Unsplash) hoặc Base64 ảnh raster
+        if (
+            str_starts_with($cleanThumb, 'http://') ||
+            str_starts_with($cleanThumb, 'https://') ||
+            str_starts_with($cleanThumb, 'data:image/')
+        ) {
+            return $cleanThumb;
+        }
+
+        // 3. Nếu là tên file ảnh tĩnh hoặc mã ảnh MongoDB: kiểm tra kho ảnh nội bộ trước, nếu chưa có thì đi qua Route Proxy của Laravel
+        $filename = basename($cleanThumb);
+        if (is_file(public_path('images/' . $filename))) {
+            return asset('images/' . $filename);
+        }
+
+        return url('/blog/images/' . $filename);
+    }
+
+    /**
+     * Tải ngầm dữ liệu nhị phân hình ảnh từ Node.js API (Server-to-Server) có lưu đệm Cache
+     * Phục vụ cho BlogController::serveImage()
+     */
+    public function LayAnhTuApi(string $identifier): ?array
+    {
+        $safeId = basename(trim($identifier));
+        if (empty($safeId)) {
+            return null;
+        }
+
+        $cacheKey = 'kkm_blog_img_bin_' . md5($safeId);
+        try {
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached) && !empty($cached['body'])) {
+                return [
+                    'body' => base64_decode($cached['body']),
+                    'mime' => $cached['mime'] ?? 'image/jpeg',
+                ];
+            }
+        } catch (Throwable $e) {
+        }
+
+        try {
+            $response = Http::timeout(4)->get($this->getApiBaseUrl() . '/images/' . urlencode($safeId));
+            if ($response->successful() && strlen($response->body()) > 0) {
+                $mime = strtolower(trim(explode(';', (string) $response->header('Content-Type'))[0]));
+                $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+                if (!in_array($mime, $allowedMimes, true)) {
+                    $mime = 'image/jpeg';
+                }
+
+                try {
+                    Cache::put($cacheKey, [
+                        'body' => base64_encode($response->body()),
+                        'mime' => $mime,
+                    ], 600);
+                } catch (Throwable $e) {
+                }
+
+                return [
+                    'body' => $response->body(),
+                    'mime' => $mime,
+                ];
+            }
+        } catch (Throwable $e) {
+        }
+
+        return null;
+    }
+    // #endregion
+
+    // #region Bộ lọc Khử trùng Đa Lớp Chống Stored XSS & DOM XSS (cleanHtml & formatBlogContent)
+    /**
+     * Khử trùng mã HTML đa lượt (Multi-Pass Sanitizer) để triệt tiêu Stored XSS
+     * Chống kỹ thuật lồng thẻ (<scr<script>ipt>), thuộc tính ngăn cách bằng dấu / và mã hóa HTML Entity
      */
     public static function cleanHtml(?string $html): string
     {
@@ -526,42 +635,83 @@ class BlogService
             return '';
         }
 
-        // 1. Loại bỏ các thẻ độc hại và nội dung bên trong của chúng
+        $sanitized = mb_substr($html, 0, 200000);
+
         $dangerousTags = [
             'script', 'iframe', 'object', 'embed', 'applet', 'style',
-            'form', 'input', 'textarea', 'button', 'meta', 'link', 'base', 'svg', 'math'
+            'form', 'input', 'textarea', 'button', 'select', 'option',
+            'meta', 'link', 'base', 'svg', 'math', 'template', 'frameset', 'frame',
         ];
-        foreach ($dangerousTags as $tag) {
-            $html = preg_replace('#<' . $tag . '\b[^>]*>(.*?)</' . $tag . '>#is', '', $html);
-            $html = preg_replace('#<' . $tag . '\b[^>]*\/?>#is', '', $html);
-        }
 
-        // 2. Loại bỏ toàn bộ các thuộc tính sự kiện JavaScript on* (onclick, onerror, onload, ...)
-        $html = preg_replace('#\s+on[a-zA-Z]+\s*=\s*(["\'][^"\']*["\']|[^\s>]+)#i', '', $html);
+        // Vòng lặp đa lượt xóa triệt để các thẻ độc hại lồng nhau và thuộc tính sự kiện on*
+        $maxIterations = 5;
+        do {
+            $previous = $sanitized;
 
-        // 3. Loại bỏ giao thức nguy hiểm trong href và src (javascript:, vbscript:, data:text/html)
-        $html = preg_replace('#(href|src)\s*=\s*(["\'])\s*(javascript|vbscript|data:\s*text\/html):.*?\2#i', '$1="#"', $html);
+            foreach ($dangerousTags as $tag) {
+                $sanitized = preg_replace('#<' . $tag . '\b[^>]*>(.*?)</' . $tag . '\s*>#is', '', $sanitized);
+                $sanitized = preg_replace('#</?' . $tag . '\b[^>]*\/?>#is', '', $sanitized);
+            }
 
-        // 4. Danh sách các thẻ HTML an toàn cho hiển thị bài viết blog
+            // Loại bỏ mọi thuộc tính sự kiện on* (kể cả khi ngăn cách bằng khoảng trắng, dấu / hoặc dấu nháy)
+            $sanitized = preg_replace('#(?:\s|/|["\'])+on[a-zA-Z0-9_-]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)#i', ' ', $sanitized);
+
+            // Loại bỏ các thuộc tính thực thi ngầm nguy hiểm
+            $sanitized = preg_replace('#(?:\s|/|["\'])+(?:srcdoc|formaction|xlink:href)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)#i', ' ', $sanitized);
+
+            $maxIterations--;
+        } while ($sanitized !== $previous && $maxIterations > 0);
+
+        // Kiểm tra và lọc giao thức trong thuộc tính href / src / action (giải mã HTML entities trước khi kiểm tra)
+        $sanitized = preg_replace_callback(
+            '#(href|src|action)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))#i',
+            function (array $matches): string {
+                $attr = $matches[1];
+                $rawVal = $matches[2] ?? ($matches[3] ?? ($matches[4] ?? ''));
+                $safeVal = self::cleanUrl($rawVal, '#');
+                return $attr . '="' . $safeVal . '"';
+            },
+            $sanitized
+        );
+
+        // Danh sách các thẻ HTML an toàn cho hiển thị bài viết blog
         $allowedTags = '<p><h1><h2><h3><h4><h5><h6><strong><b><em><i><u><del><s><ul><ol><li><a><img><blockquote><pre><code><table><thead><tbody><tr><th><td><div><span><figure><figcaption><hr><br>';
 
-        return trim(strip_tags($html, $allowedTags));
+        return trim(strip_tags($sanitized, $allowedTags));
     }
 
     /**
-     * Chuyển đổi toàn bộ thẻ ảnh bên trong nội dung HTML của blog sang tải từ MongoDB Node.js API
+     * Khử trùng mã độc XSS và chuyển đổi toàn bộ đường dẫn ảnh sang domain nội bộ của Laravel
+     * Đảm bảo không bao giờ lộ URL máy chủ Backend API (Vercel) trong mã nguồn HTML
      */
     public static function formatBlogContent(string $content): string
     {
         // 1. Khử trùng mã độc XSS trước khi hiển thị
         $content = self::cleanHtml($content);
 
-        // 2. Định dạng lại đường dẫn ảnh từ MongoDB
-        $apiUrl = self::getApiUrl();
+        // 2. Nếu trong nội dung có chứa link trực tiếp tới /api/images/{id}, chuyển về đường dẫn nội bộ của Laravel
+        $content = preg_replace_callback(
+            '#src=["\'](?:https?://[^"\']+)?/api/images/([a-zA-Z0-9_\-\.]+)["\']#i',
+            function (array $m): string {
+                $file = basename($m[1]);
+                $url = is_file(public_path('images/' . $file))
+                    ? asset('images/' . $file)
+                    : url('/blog/images/' . $file);
+                return 'src="' . $url . '"';
+            },
+            $content
+        );
 
-        return preg_replace(
+        // 3. Chuẩn hóa các đường dẫn ảnh tương đối /images/{file} sang asset nội bộ hoặc route proxy của Laravel
+        return preg_replace_callback(
             '/src=["\'](?:\/images\/|images\/)([a-zA-Z0-9_\-\.]+)["\']/',
-            'src="' . $apiUrl . '/images/$1"',
+            function (array $m): string {
+                $file = basename($m[1]);
+                $url = is_file(public_path('images/' . $file))
+                    ? asset('images/' . $file)
+                    : url('/blog/images/' . $file);
+                return 'src="' . $url . '"';
+            },
             $content
         );
     }
@@ -621,13 +771,14 @@ class BlogService
     }
     // #endregion
 
-    // #region Truy vấn & Tìm kiếm Bài viết qua Node.js API (MongoDB)
+    // #region Truy vấn, Tìm kiếm & Kiểm định Toàn vẹn Dữ liệu Bài viết (Chống Cache Poisoning)
     /**
-     * Lấy danh sách bài viết từ MongoDB với Cache 60s
+     * Lấy danh sách bài viết từ MongoDB với Cache 60s (Tích hợp Cache Versioning)
      */
     public function DanhSachBaiViet(?string $category = null, ?string $search = null): Collection
     {
-        $cacheKey = 'kkm_blog_posts_' . md5(($category ?? '') . '_' . ($search ?? ''));
+        $ver = $this->getCacheVersion();
+        $cacheKey = "kkm_blog_v{$ver}_posts_" . md5(($category ?? '') . '_' . ($search ?? ''));
         if (isset(self::$requestMemoryCache[$cacheKey])) {
             return self::$requestMemoryCache[$cacheKey];
         }
@@ -675,12 +826,23 @@ class BlogService
 
         $obj = (object) $item;
 
-        // Bắt buộc phải có tiêu đề và slug không rỗng, độ dài hợp lý
+        // 1. Tiêu đề bắt buộc là chuỗi hợp lệ (1 .. 300 ký tự)
         if (empty($obj->title) || !is_string($obj->title) || mb_strlen($obj->title) > 300) {
             return false;
         }
 
-        if (empty($obj->slug) || !is_string($obj->slug)) {
+        // 2. Slug bắt buộc là chuỗi định danh an toàn (1 .. 320 ký tự, không chứa thẻ HTML hay ký tự điều khiển)
+        if (
+            empty($obj->slug) ||
+            !is_string($obj->slug) ||
+            mb_strlen($obj->slug) > 320 ||
+            preg_match('/[<>"\'\r\n]/', $obj->slug)
+        ) {
+            return false;
+        }
+
+        // 3. Nếu có trường content thì phải là chuỗi và không vượt quá giới hạn an toàn
+        if (isset($obj->content) && (!is_string($obj->content) || mb_strlen($obj->content) > 200000)) {
             return false;
         }
 
@@ -696,10 +858,10 @@ class BlogService
         try {
             $queryParams = [];
             if ($category && $category !== 'all') {
-                $queryParams['category'] = $category;
+                $queryParams['category'] = mb_substr($category, 0, 100);
             }
             if ($search) {
-                $queryParams['q'] = $search;
+                $queryParams['q'] = mb_substr($search, 0, 100);
             }
 
             $response = Http::timeout(2)
@@ -715,6 +877,7 @@ class BlogService
                             if (!isset($obj->id) && isset($obj->_id)) {
                                 $obj->id = $obj->_id;
                             }
+                            unset($obj->_id, $obj->__v);
                             return $obj;
                         });
 
@@ -752,7 +915,8 @@ class BlogService
      */
     public function ChiTietBaiViet(string|int $identifier): ?object
     {
-        $cacheKey = 'kkm_blog_detail_' . md5((string) $identifier);
+        $ver = $this->getCacheVersion();
+        $cacheKey = "kkm_blog_v{$ver}_detail_" . md5((string) $identifier);
         if (isset(self::$requestMemoryCache[$cacheKey])) {
             return self::$requestMemoryCache[$cacheKey];
         }
@@ -796,8 +960,9 @@ class BlogService
     {
         // 1. Gọi Next.js Node.js API
         try {
+            $safeIdentifier = mb_substr(trim((string) $identifier), 0, 150);
             $response = Http::timeout(2)
-                ->get($this->getApiBaseUrl() . '/posts/' . urlencode((string) $identifier));
+                ->get($this->getApiBaseUrl() . '/posts/' . urlencode($safeIdentifier));
 
             if ($response->successful()) {
                 $item = $response->json('data');
@@ -806,6 +971,7 @@ class BlogService
                     if (!isset($obj->id) && isset($obj->_id)) {
                         $obj->id = $obj->_id;
                     }
+                    unset($obj->_id, $obj->__v);
                     return $obj;
                 }
             }
@@ -834,14 +1000,6 @@ class BlogService
             $data['slug'] = Str::slug($data['title']);
         }
 
-        // Làm sạch dữ liệu trước khi gửi sang API (chống XSS)
-        if (!empty($data['content'])) {
-            $data['content'] = self::cleanHtml($data['content']);
-        }
-        if (!empty($data['title'])) {
-            $data['title'] = strip_tags($data['title']);
-        }
-
         // Nếu có upload ảnh bìa mới từ máy tính, tải lên Node.js API để lưu vào MongoDB
         if (!empty($data['thumbnail_file'])) {
             $uploadedUrl = $this->uploadHinhAnh($data['thumbnail_file']);
@@ -851,12 +1009,18 @@ class BlogService
             unset($data['thumbnail_file']);
         }
 
-        // Làm sạch dữ liệu trước khi gửi sang API (chống XSS)
+        // Làm sạch dữ liệu trước khi gửi sang API (chống Stored XSS & DOM XSS)
         if (isset($data['content'])) {
             $data['content'] = self::cleanHtml($data['content']);
         }
         if (isset($data['title'])) {
-            $data['title'] = strip_tags($data['title']);
+            $data['title'] = strip_tags((string) $data['title']);
+        }
+        if (isset($data['excerpt'])) {
+            $data['excerpt'] = strip_tags((string) $data['excerpt']);
+        }
+        if (isset($data['thumbnail'])) {
+            $data['thumbnail'] = self::cleanUrl((string) $data['thumbnail'], 'kkm_prod_1.jpg');
         }
 
         // Gửi qua Next.js Node.js API kết nối MongoDB (có xác thực API Key)
@@ -893,12 +1057,18 @@ class BlogService
             unset($data['thumbnail_file']);
         }
 
-        // Làm sạch dữ liệu trước khi gửi sang API (chống XSS)
+        // Làm sạch dữ liệu trước khi gửi sang API (chống Stored XSS & DOM XSS)
         if (isset($data['content'])) {
             $data['content'] = self::cleanHtml($data['content']);
         }
         if (isset($data['title'])) {
-            $data['title'] = strip_tags($data['title']);
+            $data['title'] = strip_tags((string) $data['title']);
+        }
+        if (isset($data['excerpt'])) {
+            $data['excerpt'] = strip_tags((string) $data['excerpt']);
+        }
+        if (isset($data['thumbnail'])) {
+            $data['thumbnail'] = self::cleanUrl((string) $data['thumbnail']);
         }
 
         // Gửi qua Next.js Node.js API kết nối MongoDB (có xác thực API Key)

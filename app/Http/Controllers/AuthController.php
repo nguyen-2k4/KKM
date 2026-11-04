@@ -18,7 +18,7 @@ class AuthController extends Controller
         private TokenSecurityService $tokenService,
     ) {}
 
-    // #region Giao diện Xác thực Web
+    // #region Giao diện Xác thực Web & Đăng xuất Thu hồi Token
     public function DangNhap(): View
     {
         return view('shop.login');
@@ -31,12 +31,18 @@ class AuthController extends Controller
 
     public function DangXuat(Request $request): RedirectResponse
     {
+        // Thu hồi ngay lập tức mã JWT đang lưu trong Session trước khi xóa phiên
+        $this->tokenService->revokeToken($request->session()->get('auth_token'));
+        $this->tokenService->revokeToken($request->session()->get('admin_token'));
+
         $request->session()->flush();
+        $request->session()->regenerateToken();
+
         return redirect()->route('home');
     }
     // #endregion
 
-    // #region API Xác thực Khách hàng
+    // #region API Xác thực Khách hàng (Chống Session Fixation & Cấp phát JWT)
     public function ApiDangNhap(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -54,6 +60,9 @@ class AuthController extends Controller
         if (!$user) {
             return ApiResponse::error('Tài khoản hoặc mật khẩu không chính xác');
         }
+
+        // Tái tạo Session ID mới sau khi xác thực thành công để chống tấn công Session Fixation
+        $request->session()->regenerate();
 
         $token = $this->tokenService->createToken($user, $user->role ?? 'customer');
 
@@ -109,6 +118,9 @@ class AuthController extends Controller
 
         $user = $this->userService->DangKy(compact('fullname', 'phone', 'email', 'address', 'password'));
 
+        // Tái tạo Session ID mới khi đăng ký thành công
+        $request->session()->regenerate();
+
         $token = $this->tokenService->createToken($user, 'customer');
 
         session([
@@ -135,7 +147,12 @@ class AuthController extends Controller
 
     public function ApiDangXuat(): JsonResponse
     {
+        $this->tokenService->revokeToken(session('auth_token'));
+        $this->tokenService->revokeToken(session('admin_token'));
+
         session()->flush();
+        session()->regenerateToken();
+
         return ApiResponse::success();
     }
     // #endregion

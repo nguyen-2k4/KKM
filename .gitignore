@@ -2,8 +2,13 @@
 *.zip
 .DS_Store
 .env
+.env.*
+!.env.example
 .env.backup
 .env.production
+blog-api/.env
+blog-api/.env.*
+!blog-api/.env.example
 .phpactor.json
 .phpunit.result.cache
 /.codex

@@ -6,9 +6,17 @@ import BlogImage from '@/models/BlogImage';
 import fs from 'fs';
 import path from 'path';
 import { verifyApiKey } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rateLimit';
 
+// #region API Khởi tạo Dữ liệu Mẫu có Bảo vệ API Key & Rate Limit (POST /api/seed)
 export async function POST(request) {
-  // Xác thực quyền truy cập qua API Key
+  // 1. Giới hạn tần suất gọi lệnh Seed tối đa 5 lần / phút
+  const rateLimit = checkRateLimit(request, 5, 60000);
+  if (!rateLimit.allowed) {
+    return rateLimit.response;
+  }
+
+  // 2. Xác thực quyền truy cập qua API Key (Timing-Safe)
   const auth = verifyApiKey(request);
   if (!auth.authorized) {
     return auth.response;
@@ -17,14 +25,14 @@ export async function POST(request) {
   try {
     await connectToDatabase();
 
-    // 1. Nạp lại bài viết mẫu
+    // 3. Nạp lại bài viết mẫu
     await BlogPost.deleteMany({});
     const inserted = await BlogPost.insertMany(sampleBlogPosts);
 
-    // 2. Nạp toàn bộ ảnh từ public/images vào MongoDB
+    // 4. Nạp các ảnh định dạng an toàn (JPG, PNG, WEBP, GIF - Loại bỏ SVG) từ public/images vào MongoDB
     const candidateDirs = [
-      path.join(process.cwd(), '..', 'public', 'images'),
-      path.join(process.cwd(), 'public', 'images'),
+      path.resolve(process.cwd(), '..', 'public', 'images'),
+      path.resolve(process.cwd(), 'public', 'images'),
       path.resolve('c:/xampp/htdocs/kkm_clean/public/images'),
     ];
 
@@ -38,24 +46,29 @@ export async function POST(request) {
 
     let imageCount = 0;
     if (imagesDir) {
-      const files = fs.readdirSync(imagesDir).filter((f) => /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(f));
+      const files = fs
+        .readdirSync(imagesDir)
+        .filter((f) => /\.(jpg|jpeg|png|webp|gif)$/i.test(f));
+
       for (const file of files) {
-        const filePath = path.join(imagesDir, file);
+        const safeFile = path.basename(file);
+        const filePath = path.join(imagesDir, safeFile);
         const stat = fs.statSync(filePath);
-        const ext = path.extname(file).toLowerCase();
+        if (!stat.isFile() || stat.size > 3 * 1024 * 1024) continue;
+
+        const ext = path.extname(safeFile).toLowerCase();
         let mime = 'image/jpeg';
         if (ext === '.png') mime = 'image/png';
         if (ext === '.webp') mime = 'image/webp';
         if (ext === '.gif') mime = 'image/gif';
-        if (ext === '.svg') mime = 'image/svg+xml';
 
         const fileBuffer = fs.readFileSync(filePath);
         const base64Data = fileBuffer.toString('base64');
 
         await BlogImage.findOneAndUpdate(
-          { filename: file },
+          { filename: { $eq: safeFile } },
           {
-            filename: file,
+            filename: safeFile,
             contentType: mime,
             data: base64Data,
             size: stat.size,
@@ -73,14 +86,11 @@ export async function POST(request) {
       imagesCount: imageCount,
     });
   } catch (error) {
-    console.error('Error seeding database:', error);
+    console.error('[POST /api/seed] Internal Error:', error);
     return NextResponse.json(
-      { success: false, message: 'Lỗi nạp dữ liệu: ' + error.message },
+      { success: false, message: 'Đã xảy ra lỗi khi khởi tạo dữ liệu mẫu.' },
       { status: 500 }
     );
   }
 }
-
-export async function GET(request) {
-  return POST(request);
-}
+// #endregion

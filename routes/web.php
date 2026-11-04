@@ -15,8 +15,11 @@ Route::get('/', [HomeController::class, 'TrangChu'])->name('home');
 Route::get('/about', [HomeController::class, 'TrangGioiThieu'])->name('about');
 // #endregion
 
-// #region Blog & Làm Đẹp
+// #region Blog & Làm Đẹp (Tích hợp Image Proxy ẩn URL API Backend)
 Route::get('/blog', [BlogController::class, 'index'])->name('blog');
+Route::get('/blog/images/{filename}', [BlogController::class, 'serveImage'])
+    ->where('filename', '[a-zA-Z0-9_\-\.]+')
+    ->name('blog.image');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('/api/blog/next/{slug}', [BlogController::class, 'nextPostApi'])->name('api.blog.next');
 // #endregion
