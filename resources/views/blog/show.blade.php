@@ -31,7 +31,7 @@
 
                 <div class="blog-author-bar">
                     <div class="author-details">
-                        <img src="{{ $post->author_avatar ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' }}" 
+                        <img src="{{ \App\Services\BlogService::cleanUrl($post->author_avatar ?? null, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80') }}" 
                              alt="{{ $post->author }}" class="author-avatar-lg">
                         <div class="author-meta">
                             <span class="name">{{ $post->author }}</span>
@@ -71,7 +71,7 @@
 
                 <!-- Author Bio Card -->
                 <div class="author-bio-card">
-                    <img src="{{ $post->author_avatar ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' }}" 
+                    <img src="{{ \App\Services\BlogService::cleanUrl($post->author_avatar ?? null, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80') }}" 
                          alt="{{ $post->author }}" class="bio-avatar">
                     <div class="bio-info">
                         <h4>Về tác giả: {{ $post->author }}</h4>
@@ -204,6 +204,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // #region Khởi tạo Biến & Trạng thái Đọc Bài Viết Liên Tục (Infinite Scroll)
     let currentNextSlug = "{{ $post->slug }}";
     const container = document.getElementById('infinite-scroll-container');
     const sentinel = document.getElementById('infinite-scroll-sentinel');
@@ -217,8 +218,9 @@ document.addEventListener('DOMContentLoaded', function() {
     let autoLoadCount = 0;
     const MAX_AUTO_LOADS = 3; // Nạp tối đa 3 bài tự động để bảo vệ quyền truy cập chân trang (Footer)
     const loadedSlugs = new Set(["{{ $post->slug }}"]);
+    // #endregion
 
-    // 1. Observer theo dõi bài viết nào đang ở khung nhìn để tự cập nhật URL & Page Title
+    // #region Theo dõi Khung nhìn & Tự động Cập nhật URL / Tiêu đề Trang
     const activeArticleObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting && entry.intersectionRatio >= 0.25) {
@@ -240,8 +242,25 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.continuous-article-block').forEach(block => {
         activeArticleObserver.observe(block);
     });
+    // #endregion
 
-    // 2. Hàm gọi API nạp bài viết tiếp theo
+    // #region Khử trùng Dữ liệu Client-side & Nạp Bài Viết Tiếp Theo (Chống DOM XSS)
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = String(str);
+        return div.innerHTML;
+    }
+
+    function sanitizeSafeUrl(url, fallback = '') {
+        if (!url || typeof url !== 'string') return fallback;
+        const trimmed = url.trim();
+        if (/^(?:javascript|vbscript|data):/i.test(trimmed)) {
+            return fallback;
+        }
+        return escapeHtml(trimmed.replace(/["'<>\\]/g, ''));
+    }
+
     async function loadNextArticle() {
         if (isLoading || !currentNextSlug) return;
         isLoading = true;
@@ -268,11 +287,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 currentNextSlug = nextPost.slug;
                 autoLoadCount++;
 
+                const safeAvatar = sanitizeSafeUrl(
+                    nextPost.author_avatar,
+                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+                );
+                const safePostUrl = sanitizeSafeUrl(nextPost.url, '/blog');
+
                 const articleBlock = document.createElement('div');
                 articleBlock.className = 'continuous-article-block';
                 articleBlock.setAttribute('data-slug', nextPost.slug);
                 articleBlock.setAttribute('data-title', `${nextPost.title} | KKM Beauty Journal`);
-                articleBlock.setAttribute('data-url', nextPost.url);
+                articleBlock.setAttribute('data-url', safePostUrl);
 
                 articleBlock.innerHTML = `
                     <div class="continuous-article-divider">
@@ -290,7 +315,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <h2 class="continuous-article-title">${escapeHtml(nextPost.title)}</h2>
                         <div class="blog-author-bar">
                             <div class="author-details">
-                                <img src="${nextPost.author_avatar}" alt="${escapeHtml(nextPost.author)}" class="author-avatar-lg">
+                                <img src="${safeAvatar}" alt="${escapeHtml(nextPost.author)}" class="author-avatar-lg">
                                 <div class="author-meta">
                                     <span class="name">${escapeHtml(nextPost.author)}</span>
                                     <span class="date">Đăng ngày ${escapeHtml(nextPost.published_at)}</span>
@@ -313,7 +338,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
 
                     <div class="author-bio-card">
-                        <img src="${nextPost.author_avatar}" alt="${escapeHtml(nextPost.author)}" class="bio-avatar">
+                        <img src="${safeAvatar}" alt="${escapeHtml(nextPost.author)}" class="bio-avatar">
                         <div class="bio-info">
                             <h4>Về tác giả: ${escapeHtml(nextPost.author)}</h4>
                             <p>Chuyên gia nghiên cứu và phát triển giải pháp chăm sóc da liễu tại KKM Cosmetics. Đam mê chia sẻ những kiến thức mỹ phẩm khoa học, giúp phụ nữ Việt Nam tự tin sở hữu làn da căng bóng và khỏe mạnh chuẩn Hàn.</p>
@@ -348,14 +373,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (loader) loader.style.display = 'none';
         }
     }
+    // #endregion
 
-    function escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-    }
-
+    // #region Kích hoạt IntersectionObserver & Nút Tải Thủ Công
     let sentinelObserver = null;
     if ('IntersectionObserver' in window) {
         sentinelObserver = new IntersectionObserver((entries) => {
@@ -376,6 +396,7 @@ document.addEventListener('DOMContentLoaded', function() {
             loadNextArticle();
         });
     }
+    // #endregion
 });
 </script>
 @endpush

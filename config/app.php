@@ -39,7 +39,9 @@ return [
     |
     */
 
-    'debug' => (bool) env('APP_DEBUG', false),
+    // #region Khóa Cứng Chế độ Debug (Chống Rò rỉ Stack Trace trên Production - KKM-SEC-04)
+    'debug' => env('APP_ENV', 'production') === 'production' ? false : (bool) env('APP_DEBUG', false),
+    // #endregion
 
     /*
     |--------------------------------------------------------------------------

@@ -24,11 +24,13 @@ class AdminController extends Controller
         private TokenSecurityService $tokenService,
     ) {}
 
-    // #region Giao diện Quản trị & Điều hướng Admin
+    // #region Giao diện Quản trị & Điều hướng Admin (Tích hợp Chống Session Fixation & Thu hồi Token)
     public function QuanLyAdmin(Request $request): View|RedirectResponse
     {
         if ($request->query('action') === 'logout') {
+            $this->tokenService->revokeToken($request->session()->get('admin_token'));
             $request->session()->forget(['admin_token', 'admin_id', 'admin_name', 'admin_role']);
+            $request->session()->regenerateToken();
             return redirect()->route('admin');
         }
 
@@ -87,6 +89,9 @@ class AdminController extends Controller
         if (!$user) {
             return back()->with('error', 'Email hoặc mật khẩu admin không chính xác.');
         }
+
+        // Tái tạo Session ID mới sau khi xác thực Admin để chống tấn công Session Fixation
+        $request->session()->regenerate();
 
         $token = $this->tokenService->createToken($user, 'admin');
 

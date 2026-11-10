@@ -1,9 +1,8 @@
 import { sampleBlogPosts } from './seedData';
 import { slugify } from './slugify';
 
-// Khởi tạo bộ nhớ với toàn bộ 5 bài viết phong phú nguyên bản của dự án
+// #region Khởi tạo Dữ liệu Dự phòng Trong Bộ nhớ (In-Memory Fallback Store)
 global.__memoryPosts = sampleBlogPosts.map((p, idx) => ({
-  _id: (p.id || idx + 1).toString(),
   id: (p.id || idx + 1).toString(),
   ...p,
 }));
@@ -12,24 +11,38 @@ if (!global.__memoryImages) {
   global.__memoryImages = [];
 }
 
+/**
+ * Chuẩn hóa đối tượng bài viết trả về (loại bỏ các trường nội bộ _id, __v)
+ */
+function sanitizePostOutput(post) {
+  if (!post) return null;
+  const copy = { ...post };
+  copy.id = (copy.id || copy._id || '').toString();
+  delete copy._id;
+  delete copy.__v;
+  return copy;
+}
+// #endregion
+
+// #region Các Thao tác Truy vấn & Biến đổi Dữ liệu Dự phòng (CRUD Memory Store)
 export const memoryStore = {
   getAll({ category, search, featured }) {
     let posts = [...global.__memoryPosts];
     if (category && category !== 'all') {
       posts = posts.filter((p) => p.category === category);
     }
-    if (featured === 'true' || featured === '1') {
+    if (featured === true || featured === 'true' || featured === '1') {
       posts = posts.filter((p) => p.is_featured);
     }
     if (search) {
-      const q = search.toLowerCase();
+      const q = String(search).toLowerCase();
       posts = posts.filter(
         (p) =>
           (p.title && p.title.toLowerCase().includes(q)) ||
           (p.excerpt && p.excerpt.toLowerCase().includes(q))
       );
     }
-    return posts;
+    return posts.map(sanitizePostOutput);
   },
 
   getOne(identifier) {
@@ -39,15 +52,15 @@ export const memoryStore = {
     );
     if (post) {
       post.views = (post.views || 0) + 1;
+      return sanitizePostOutput(post);
     }
-    return post;
+    return null;
   },
 
   create(data) {
     const slug = data.slug ? slugify(data.slug) : slugify(data.title);
     const newId = (global.__memoryPosts.length + 1).toString() + '_' + Date.now().toString().slice(-4);
     const newPost = {
-      _id: newId,
       id: newId,
       ...data,
       slug,
@@ -56,7 +69,7 @@ export const memoryStore = {
       createdAt: new Date(),
     };
     global.__memoryPosts.unshift(newPost);
-    return newPost;
+    return sanitizePostOutput(newPost);
   },
 
   update(identifier, data) {
@@ -71,7 +84,7 @@ export const memoryStore = {
       ...data,
       updatedAt: new Date(),
     };
-    return global.__memoryPosts[idx];
+    return sanitizePostOutput(global.__memoryPosts[idx]);
   },
 
   delete(identifier) {
@@ -87,7 +100,6 @@ export const memoryStore = {
   saveImage({ filename, contentType, data, size }) {
     const id = `img_${Date.now()}`;
     const imgObj = {
-      _id: id,
       id,
       filename: filename || 'image.jpg',
       contentType: contentType || 'image/jpeg',
@@ -101,6 +113,7 @@ export const memoryStore = {
 
   getImage(id) {
     const idStr = (id || '').toString();
-    return global.__memoryImages.find((img) => img._id === idStr || img.id === idStr || img.filename === idStr) || null;
+    return global.__memoryImages.find((img) => img.id === idStr || img._id === idStr || img.filename === idStr) || null;
   },
 };
+// #endregion

@@ -70,7 +70,7 @@
                             <p class="featured-excerpt">{{ $featuredPost->excerpt }}</p>
                             <div class="featured-footer">
                                 <div class="blog-author-info">
-                                    <img src="{{ $featuredPost->author_avatar ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' }}" 
+                                    <img src="{{ \App\Services\BlogService::cleanUrl($featuredPost->author_avatar ?? null, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80') }}" 
                                          alt="{{ $featuredPost->author }}" class="author-avatar">
                                     <div>
                                         <div class="author-name">{{ $featuredPost->author }}</div>
@@ -123,7 +123,7 @@
                                     <p class="blog-card-excerpt">{{ Str::limit($post->excerpt, 115) }}</p>
                                     <div class="blog-card-footer">
                                         <div class="blog-card-author">
-                                            <img src="{{ $post->author_avatar ?? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80' }}" 
+                                            <img src="{{ \App\Services\BlogService::cleanUrl($post->author_avatar ?? null, 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80') }}" 
                                                  alt="{{ $post->author }}" class="avatar-sm">
                                             <span>{{ Str::limit($post->author, 20) }}</span>
                                         </div>
